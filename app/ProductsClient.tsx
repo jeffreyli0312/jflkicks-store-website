@@ -4,7 +4,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@sanity/client";
 import imageUrlBuilder from "@sanity/image-url";
-import { SlidersHorizontal } from "lucide-react";
+import { ArrowDown, SlidersHorizontal } from "lucide-react";
+import Image from "next/image";
+import collectionPhoto from "@/images/About_us_Collection.jpeg";
 
 import type { Product } from "../app/lib/products/types";
 import { uniqSorted } from "../app/lib/products/filterUtils";
@@ -24,24 +26,31 @@ const sanity = createClient({
 });
 
 const builder = imageUrlBuilder(sanity);
+const shoeStatusDefault: (string | number)[] = [];
+const categoryStatusDefault: (string | number)[] = ["Available"];
 
 function urlFor(source: any) {
     return builder.image(source);
 }
 
 export default function ProductsClient({ products }: { products: Product[] }) {
-    const statusOptions = useMemo(() => ["Available", "Sold"], []);
-    const [statuses, setStatuses] = useState<(string | number)[]>(["Available"]);
-
-    useEffect(() => {
-        if (statuses.length === 0) setStatuses(["Available"]);
-    }, [statuses]);
-
-
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const searchTerm = (searchParams.get("q") ?? "").trim();
+    const isShoeCatalog = pathname === "/";
+    const showHero = isShoeCatalog && !searchTerm;
+    const catalogTitle = pathname === "/clothing" ? "Clothing" : pathname === "/accessories" ? "Accessories" : "Sneakers";
+    const defaultStatuses = isShoeCatalog ? shoeStatusDefault : categoryStatusDefault;
+    const statusOptions = useMemo(() => ["Available", "Sold"], []);
+    const [statuses, setStatuses] = useState(defaultStatuses);
+    const hasStatusFilter = isShoeCatalog
+        ? statuses.length === 1
+        : !(statuses.length === 1 && statuses[0] === "Available");
+
+    function applyStatuses(next: (string | number)[]) {
+        setStatuses(next.length ? next : defaultStatuses);
+    }
 
     // ✅ Determine which types this page should show by default
     const pageTypes = useMemo(() => {
@@ -112,12 +121,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const [sort, setSort] = useState<
         "Newest" | "Oldest" | "PriceLow" | "PriceHigh"
     >("Newest");
-
-    // Re-trigger list animation when applied filters change or when new search
-    const [animationKey, setAnimationKey] = useState(0);
-    useEffect(() => {
-        setAnimationKey((k) => k + 1);
-    }, [brands, conditions, sizes, statuses, minPrice, maxPrice, sort, searchTerm, typeFilter]);
 
 
     function normalize(s: string) {
@@ -225,7 +228,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
             }
 
 
-            // Status filter (default: Available)
+            // An empty status selection includes both available and sold items.
             if (statuses.length) {
                 const isSold = !!p.sold;
                 const isAvailable = !isSold;
@@ -278,6 +281,10 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         // no search term -> normal sorting
         list = [...list].sort((a, b) => {
+            if (isShoeCatalog && sort === "Newest" && !!a.sold !== !!b.sold) {
+                return Number(!!a.sold) - Number(!!b.sold);
+            }
+
             if (sort === "PriceLow") return (a.price ?? Infinity) - (b.price ?? Infinity);
             if (sort === "PriceHigh") return (b.price ?? -Infinity) - (a.price ?? -Infinity);
 
@@ -290,10 +297,10 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         return list;
 
-    }, [scopedProducts, brands, conditions, sizes, statuses, minPrice, maxPrice, sort, searchTerm, typeFilter]);
+    }, [scopedProducts, brands, conditions, sizes, statuses, minPrice, maxPrice, sort, searchTerm, typeFilter, isShoeCatalog]);
 
     const hasAnyFilters =
-        !(statuses.length === 1 && statuses[0] === "Available") ||
+        hasStatusFilter ||
         brands.length ||
         conditions.length ||
         sizes.length ||
@@ -302,7 +309,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
 
     function clearAll() {
-        setStatuses(["Available"]);
+        setStatuses(defaultStatuses);
         setBrands([]);
         setConditions([]);
         setSizes([]);
@@ -312,9 +319,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     }
 
     // ------------------ MOBILE DRAWER (DRAFT) ------------------
-    const [mobileOpen, setMobileOpen] = useState(false);
-    const [mobileAnimateIn, setMobileAnimateIn] = useState(false);
-    const CLOSE_MS = 220;
+    const mobileFiltersRef = useRef<HTMLDialogElement>(null);
 
     // Draft values (user edits these in drawer)
     const [mBrands, setMBrands] = useState<(string | number)[]>([]);
@@ -333,42 +338,40 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const [secPrice, setSecPrice] = useState(false);
     const [secSort, setSecSort] = useState(false);
 
-    const [mStatuses, setMStatuses] = useState<(string | number)[]>(["Available"]);
+    const [mStatuses, setMStatuses] = useState(defaultStatuses);
     const [secStatus, setSecStatus] = useState(false);
 
-    useEffect(() => {
-        if (mStatuses.length === 0) setMStatuses(["Available"]);
-    }, [mStatuses]);
-
-
-    function openMobileDrawer() {
-        setMobileOpen(true);
-        setMobileAnimateIn(false);
+    function openMobileDrawer(trigger: HTMLButtonElement) {
+        setMBrands(brands);
+        setMConditions(conditions);
+        setMSizes(sizes);
+        setMMinPrice(minPrice);
+        setMMaxPrice(maxPrice);
+        setMSort(sort);
+        setMStatuses(statuses);
+        setSecStatus(false);
+        setSecBrand(false);
+        setSecCond(false);
+        setSecSize(false);
+        setSecPrice(false);
+        setSecSort(false);
+        trigger.focus({ preventScroll: true });
+        mobileFiltersRef.current?.showModal();
     }
 
     function closeMobileDrawerDiscard() {
-        setMobileAnimateIn(false);
-        window.setTimeout(() => setMobileOpen(false), CLOSE_MS);
+        mobileFiltersRef.current?.close();
     }
 
     function mobileApply() {
-        // close first (smooth)
-        setMobileAnimateIn(false);
-
-        // apply after close finishes
-        window.setTimeout(() => {
-            setBrands(mBrands);
-            setConditions(mConditions);
-            setSizes(mSizes);
-            setMinPrice(mMinPrice);
-            setMaxPrice(mMaxPrice);
-            setSort(mSort);
-
-            setMobileOpen(false);
-
-            setStatuses(mStatuses);
-
-        }, CLOSE_MS);
+        setBrands(mBrands);
+        setConditions(mConditions);
+        setSizes(mSizes);
+        setMinPrice(mMinPrice);
+        setMaxPrice(mMaxPrice);
+        setSort(mSort);
+        applyStatuses(mStatuses);
+        closeMobileDrawerDiscard();
     }
 
     function clearMobileDraft() {
@@ -378,265 +381,219 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         setMMinPrice("");
         setMMaxPrice("");
         setMSort("Newest");
-        setMStatuses(["Available"]);
+        setMStatuses(defaultStatuses);
     }
-
-    // Copy APPLIED -> DRAFT only on CLOSED -> OPEN
-    const wasMobileOpenRef = useRef(false);
-
-    useEffect(() => {
-        let t: number | undefined;
-
-        const wasOpen = wasMobileOpenRef.current;
-
-        if (!wasOpen && mobileOpen) {
-            // snapshot applied state into draft
-            setMBrands(brands);
-            setMConditions(conditions);
-            setMSizes(sizes);
-            setMMinPrice(minPrice);
-            setMMaxPrice(maxPrice);
-            setMSort(sort);
-
-            setMStatuses(statuses);
-            setSecStatus(false);
-
-
-            // reset sections
-            setSecBrand(false);
-            setSecCond(false);
-            setSecSize(false);
-            setSecPrice(false);
-            setSecSort(false);
-
-            // animate in
-            t = window.setTimeout(() => setMobileAnimateIn(true), 10);
-        }
-
-        wasMobileOpenRef.current = mobileOpen;
-
-        return () => {
-            if (t) window.clearTimeout(t);
-        };
-    }, [mobileOpen, brands, conditions, sizes, minPrice, maxPrice, sort]);
-
-    // lock background scroll when drawer open
-    useEffect(() => {
-        if (!mobileOpen) return;
-        const prev = document.body.style.overflow;
-        document.body.style.overflow = "hidden";
-        return () => {
-            document.body.style.overflow = prev;
-        };
-    }, [mobileOpen]);
 
     const mobileAppliedCount = useMemo(() => {
         let count = 0;
-        if (!(statuses.length === 1 && statuses[0] === "Available")) count += 1;
+        if (hasStatusFilter) count += 1;
 
         count += brands.length;
         count += conditions.length;
         count += sizes.length;
         if (minPrice.trim() || maxPrice.trim()) count += 1;
         return count;
-    }, [brands, conditions, sizes, statuses, minPrice, maxPrice]);
+    }, [brands, conditions, sizes, hasStatusFilter, minPrice, maxPrice]);
 
     return (
-        <div className="min-h-screen bg-zinc-50 dark:bg-black">
-            <main className="mx-auto w-full max-w-6xl pt-3 pb-20 px-4 sm:px-6 lg:px-8">
-                {/* MOBILE TOP BAR */}
-                <div className="mb-2 flex items-center gap-3 md:hidden">
-                    <button
-                        type="button"
-                        onClick={openMobileDrawer}
-                        className="inline-flex items-center justify-center rounded-md px-4 py-2
-              text-black dark:text-zinc-50 transition-opacity hover:opacity-70"
-                    >
-                        <span className="inline-flex items-center gap-1">
-                            <SlidersHorizontal className="h-4 w-4" />
-                            <span className="text-[16px] font-medium">
-                                Filter{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
-                            </span>
-                        </span>
-                    </button>
-                </div>
-
-                <FiltersDesktop
-                    brandOptions={brandOptions}
-                    conditionOptions={conditionOptions}
-                    sizeOptions={sizeOptions}
-                    brands={brands}
-                    setBrands={setBrands}
-                    conditions={conditions}
-                    setConditions={setConditions}
-                    sizes={sizes}
-                    setSizes={setSizes}
-                    minPrice={minPrice}
-                    maxPrice={maxPrice}
-                    setMinPrice={setMinPrice}
-                    setMaxPrice={setMaxPrice}
-                    sort={sort}
-                    setSort={setSort}
-                    statusOptions={statusOptions}
-                    statuses={statuses}
-                    setStatuses={setStatuses}
-                />
-
-                {/* Applied filters chips */}
-                {hasAnyFilters && (
-                    <div className="mb-8 flex flex-wrap items-center gap-3">
-                        <span className="text-sm font-semibold tracking-wide text-black dark:text-zinc-50">
-                            REFINE BY
-                        </span>
-
-                        {brands.map((b) => (
-                            <Chip
-                                key={`brand-${String(b)}`}
-                                text={String(b)}
-                                onRemove={() => setBrands(brands.filter((x) => x !== b))}
+        <div className="store-catalog bg-[#0b0b0b] text-zinc-50">
+            <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
+                {showHero && (
+                    <section aria-labelledby="sneaker-hero-title" className="store-enter relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#151712] sm:rounded-3xl">
+                        <div className="absolute inset-0 -z-10 md:left-[35%]">
+                            <Image
+                                src={collectionPhoto}
+                                alt=""
+                                fill
+                                preload
+                                sizes="(min-width: 1280px) 790px, (min-width: 768px) 65vw, 100vw"
+                                className="object-cover object-[65%_44%]"
                             />
-                        ))}
+                            <div className="absolute inset-0 bg-gradient-to-r from-[#151712] via-[#151712]/85 to-[#151712]/25 md:via-[#151712]/50 md:to-transparent" />
+                        </div>
+                        <div className="max-w-xl px-5 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
+                            <h1 id="sneaker-hero-title" className="text-[clamp(2.5rem,6vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
+                                Find your <span className="block">next pair.</span>
+                            </h1>
+                            <a href="#catalog" className="mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-colors hover:bg-white sm:mt-8 sm:px-5">
+                                Browse sneakers <ArrowDown size={17} aria-hidden="true" />
+                            </a>
+                        </div>
+                    </section>
+                )}
 
-                        {conditions.map((c) => (
-                            <Chip
-                                key={`cond-${String(c)}`}
-                                text={String(c)}
-                                onRemove={() =>
-                                    setConditions(conditions.filter((x) => x !== c))
-                                }
-                            />
-                        ))}
+                <section id="catalog" className={showHero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
+                        <div className="min-w-0">
+                            {showHero ? (
+                                <h2 id="catalog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">{catalogTitle}</h2>
+                            ) : (
+                                <h1 id="catalog-title" className="break-words text-3xl font-bold tracking-tight sm:text-4xl">
+                                    {searchTerm ? `Results for “${searchTerm}”` : catalogTitle}
+                                </h1>
+                            )}
+                            <p role="status" className="mt-1 text-sm tabular-nums text-zinc-400">
+                                {filteredAndSorted.length} {filteredAndSorted.length === 1 ? "item" : "items"}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={(event) => openMobileDrawer(event.currentTarget)}
+                            aria-haspopup="dialog"
+                            aria-controls="store-mobile-filters"
+                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-semibold transition-colors hover:bg-white/10 md:hidden"
+                        >
+                            <SlidersHorizontal size={17} aria-hidden="true" />
+                            Filters{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
+                        </button>
+                    </div>
 
-                        {sizes.map((s) => (
-                            <Chip
-                                key={`size-${String(s)}`}
-                                text={String(s)}
-                                onRemove={() => setSizes(sizes.filter((x) => x !== s))}
-                            />
-                        ))}
+                    <FiltersDesktop
+                        brandOptions={brandOptions}
+                        conditionOptions={conditionOptions}
+                        sizeOptions={sizeOptions}
+                        brands={brands}
+                        setBrands={setBrands}
+                        conditions={conditions}
+                        setConditions={setConditions}
+                        sizes={sizes}
+                        setSizes={setSizes}
+                        minPrice={minPrice}
+                        maxPrice={maxPrice}
+                        setMinPrice={setMinPrice}
+                        setMaxPrice={setMaxPrice}
+                        sort={sort}
+                        setSort={setSort}
+                        statusOptions={statusOptions}
+                        statuses={statuses}
+                        setStatuses={applyStatuses}
+                        hasStatusFilter={hasStatusFilter}
+                    />
 
-                        {(minPrice.trim() || maxPrice.trim()) && (
-                            <Chip
-                                text={`$${minPrice.trim() || "0"} – $${maxPrice.trim() || "∞"}`}
-                                onRemove={() => {
-                                    setMinPrice("");
-                                    setMaxPrice("");
-                                }}
-                            />
-                        )}
-
-                        {!(statuses.length === 1 && statuses[0] === "Available") &&
-                            statuses.map((s) => (
+                    {/* Applied filters chips */}
+                    {hasAnyFilters && (
+                        <div aria-label="Applied filters" className="mb-5 flex flex-wrap items-center gap-2 sm:gap-3">
+                            {brands.map((b) => (
                                 <Chip
-                                    key={`status-${String(s)}`}
-                                    text={`Status: ${String(s)}`}
-                                    onRemove={() => {
-                                        const next = statuses.filter((x) => x !== s);
-                                        setStatuses(next.length ? next : ["Available"]);
-                                    }}
+                                    key={`brand-${String(b)}`}
+                                    text={String(b)}
+                                    onRemove={() => setBrands(brands.filter((x) => x !== b))}
                                 />
                             ))}
 
+                            {conditions.map((c) => (
+                                <Chip
+                                    key={`cond-${String(c)}`}
+                                    text={String(c)}
+                                    onRemove={() =>
+                                        setConditions(conditions.filter((x) => x !== c))
+                                    }
+                                />
+                            ))}
 
-                        <button
-                            type="button"
-                            onClick={clearAll}
-                            className="ml-auto text-sm underline text-black dark:text-zinc-50 hover:opacity-70"
-                        >
-                            clear all
-                        </button>
-                    </div>
-                )}
+                            {sizes.map((s) => (
+                                <Chip
+                                    key={`size-${String(s)}`}
+                                    text={String(s)}
+                                    onRemove={() => setSizes(sizes.filter((x) => x !== s))}
+                                />
+                            ))}
 
-                {searchTerm && (
-                    <div className="mb-4 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <span className="font-semibold">Search results for </span>
-                                <span className="font-semibold">“{searchTerm}”</span>
-                            </div>
+                            {(minPrice.trim() || maxPrice.trim()) && (
+                                <Chip
+                                    text={`$${minPrice.trim() || "0"} – $${maxPrice.trim() || "∞"}`}
+                                    onRemove={() => {
+                                        setMinPrice("");
+                                        setMaxPrice("");
+                                    }}
+                                />
+                            )}
+
+                            {hasStatusFilter &&
+                                statuses.map((s) => (
+                                    <Chip
+                                        key={`status-${String(s)}`}
+                                        text={`Status: ${String(s)}`}
+                                        onRemove={() => {
+                                            applyStatuses(statuses.filter((x) => x !== s));
+                                        }}
+                                    />
+                                ))}
+
 
                             <button
                                 type="button"
-                                onClick={clearSearchParam}
-                                className="text-sm underline text-zinc-700 hover:text-black dark:text-zinc-200 dark:hover:text-white"
+                                onClick={clearAll}
+                                className="min-h-9 px-2 text-sm font-medium text-zinc-300 underline underline-offset-4 hover:text-white"
                             >
-                                Remove
+                                Clear all
                             </button>
                         </div>
+                    )}
 
-                        {/* ✅ Type filter pills (only during search) */}
-                        <div className="mt-3 flex flex-wrap gap-2">
-                            {typeOptions.map((opt) => {
-                                const active = typeFilter === opt.value;
-                                return (
-                                    <button
-                                        key={opt.value}
-                                        type="button"
-                                        onClick={() => setTypeFilter(opt.value)}
-                                        className={[
-                                            "rounded-full px-3 py-1 text-sm border transition",
-                                            active
-                                                ? "border-black bg-black text-white dark:border-zinc-50 dark:bg-zinc-50 dark:text-black"
-                                                : "border-zinc-300 bg-white text-black hover:opacity-70 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-50",
-                                        ].join(" ")}
-                                    >
-                                        {opt.label}
-                                    </button>
-                                );
+                    {searchTerm && (
+                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                            <div className="flex flex-wrap gap-2">
+                                {typeOptions.map((opt) => {
+                                    const active = typeFilter === opt.value;
+                                    return (
+                                        <button
+                                            key={opt.value}
+                                            type="button"
+                                            aria-pressed={active}
+                                            onClick={() => setTypeFilter(opt.value)}
+                                            className={[
+                                                "min-h-9 rounded-full border px-3 text-sm font-medium transition-colors",
+                                                active
+                                                    ? "border-transparent bg-[var(--store-accent)] text-black"
+                                                    : "border-white/15 text-zinc-200 hover:bg-white/10",
+                                            ].join(" ")}
+                                        >
+                                            {opt.label}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <button type="button" onClick={clearSearchParam} className="min-h-9 px-2 text-sm font-medium text-zinc-300 underline underline-offset-4 hover:text-white">
+                                Clear search
+                            </button>
+                        </div>
+                    )}
+
+                    {filteredAndSorted.length === 0 ? (
+                        <div className="rounded-2xl border border-white/10 bg-white/[0.035] px-5 py-10 text-center">
+                            <h2 className="text-lg font-semibold">No items found</h2>
+                            {(searchTerm || hasAnyFilters) && (
+                                <p className="mt-2 text-sm text-zinc-400">
+                                    {searchTerm ? "Try another search or adjust your filters." : "Adjust your filters to see more items."}
+                                </p>
+                            )}
+                        </div>
+                    ) : (
+                        <ul className="store-grid grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+                            {filteredAndSorted.map((p) => {
+                                const firstImage = p.images?.[0];
+                                const imgUrl = firstImage
+                                    ? urlFor(firstImage)
+                                        .width(800)
+                                        .fit("max")
+                                        .quality(75)
+                                        .auto("format")
+                                        .url()
+                                    : null;
+
+                                return <ProductCard key={p._id} product={p} imageUrl={imgUrl} />;
                             })}
-                        </div>
-
-
-                        {filteredAndSorted.length === 0 && (
-                            <div className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                                No products matched your search. Try a different keyword or remove the search.
-                            </div>
-                        )}
-                    </div>
-                )}
-
-                {/* No search, but the filters are applied and there are no results */}
-                {!searchTerm && filteredAndSorted.length === 0 &&
-                    <div className="mb-4 rounded-lg border border-zinc-200 bg-white px-4 py-3 text-sm text-black dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-50">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <span className="font-semibold">No products were found.</span>
-                            </div>
-                        </div>
-                        <div className="mt-3 text-sm text-zinc-600 dark:text-zinc-400">
-                            Please adjust or remove your filters to see available items.
-                        </div>
-                    </div>
-                }
-
-
-                {/* PRODUCT GRID */}
-                <ul key={animationKey} className="grid grid-cols-2 md:grid-cols-3 gap-4 sm:gap-6">
-                    {filteredAndSorted.map((p) => {
-                        const firstImage = p.images?.[0];
-                        const imgUrl = firstImage
-                            ? urlFor(firstImage)
-                                .width(800)
-                                .height(900)
-                                .fit("crop")
-                                .quality(70)
-                                .auto("format")
-                                .url()
-                            : null;
-
-                        return <ProductCard key={p._id} product={p} imageUrl={imgUrl} />;
-                    })}
-                </ul>
-            </main>
+                        </ul>
+                    )}
+                </section>
+            </div>
 
             <FiltersMobileDrawer
-                mobileOpen={mobileOpen}
-                mobileAnimateIn={mobileAnimateIn}
+                dialogRef={mobileFiltersRef}
                 closeMobileDrawerDiscard={closeMobileDrawerDiscard}
                 mobileApply={mobileApply}
                 clearMobileDraft={clearMobileDraft}
-                CLOSE_MS={CLOSE_MS}
                 brandOptions={brandOptions}
                 conditionOptions={conditionOptions}
                 sizeOptions={sizeOptions}
@@ -664,7 +621,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                 setSecSort={setSecSort}
                 statusOptions={statusOptions}
                 mStatuses={mStatuses}
-                setMStatuses={setMStatuses}
+                setMStatuses={(next) => setMStatuses(next.length ? next : defaultStatuses)}
                 secStatus={secStatus}
                 setSecStatus={setSecStatus}
             />

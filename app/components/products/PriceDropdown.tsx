@@ -53,8 +53,9 @@ export default function PriceDropdown({
     <div ref={wrapRef} className="relative">
       <button
         type="button"
+        aria-expanded={open}
         onClick={() => setOpen((s) => !s)}
-        className="flex items-center gap-2 text-sm tracking-wide text-black dark:text-zinc-50 hover:opacity-70"
+        className="flex min-h-10 items-center gap-2 rounded-md px-1 text-sm tracking-wide text-black dark:text-zinc-50 hover:opacity-70"
       >
         <span className={isApplied ? "font-semibold" : ""}>Price</span>
         {open ? (

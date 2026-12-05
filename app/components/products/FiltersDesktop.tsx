@@ -23,6 +23,7 @@ export default function FiltersDesktop({
     statusOptions,
     statuses,
     setStatuses,
+    hasStatusFilter,
 }: {
     brandOptions: (string | number)[];
     conditionOptions: (string | number)[];
@@ -42,9 +43,10 @@ export default function FiltersDesktop({
     statusOptions: (string | number)[];
     statuses: (string | number)[];
     setStatuses: (v: (string | number)[]) => void;
+    hasStatusFilter: boolean;
 }) {
     return (
-        <div className="mb-4 hidden md:flex flex-wrap items-center gap-10">
+        <div className="mb-5 hidden flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-white/10 bg-[#151515] px-4 py-2 md:flex lg:gap-x-8">
             <MultiSelect
                 label="Brand"
                 options={brandOptions}
@@ -68,7 +70,7 @@ export default function FiltersDesktop({
                 options={statusOptions}
                 value={statuses}
                 onChange={setStatuses}
-                isDefaultApplied={statuses.length === 1 && statuses[0] === "Available"}
+                isDefaultApplied={!hasStatusFilter}
             />
 
             <PriceDropdown
@@ -79,9 +81,10 @@ export default function FiltersDesktop({
             />
 
             <select
+                aria-label="Sort products"
                 value={sort}
-                onChange={(e) => setSort(e.target.value as any)}
-                className="ml-auto rounded-md border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-sm text-black dark:text-zinc-50"
+                onChange={(e) => setSort(e.target.value as typeof sort)}
+                className="ml-auto min-h-10 rounded-lg border border-white/15 bg-[#1b1b1b] px-3 py-2 text-sm text-zinc-50 [color-scheme:dark]"
             >
                 <option value="Newest">Sort: Newest to Oldest</option>
                 <option value="Oldest">Sort: Oldest to Newest</option>

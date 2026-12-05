@@ -1,308 +1,172 @@
 "use client";
 
+import { ArrowUpRight, Menu, Search, X } from "lucide-react";
 import Image from "next/image";
-import SearchIcon from "@/images/search_icon.jpg";
-import MenuIcon from "@/images/menu.png";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useRef } from "react";
+
+const categories = [
+  { label: "Sneakers", href: "/" },
+  { label: "Clothing", href: "/clothing" },
+  { label: "Accessories", href: "/accessories" },
+];
+
+const menuItems = [
+  ...categories,
+  { label: "About Us", href: "/about" },
+  { label: "Policies", href: "/policies" },
+];
+
+const iconButton = "inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-white/12 text-white transition-colors hover:border-white/30 hover:bg-white/10";
 
 export default function Banner() {
   const pathname = usePathname();
   const router = useRouter();
   const params = useSearchParams();
+  const searchDialog = useRef<HTMLDialogElement>(null);
+  const menuDialog = useRef<HTMLDialogElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
 
-  // Search drawer
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchAnimateIn, setSearchAnimateIn] = useState(false);
+  const isActive = (href: string) =>
+    href === "/"
+      ? pathname === "/" || pathname.startsWith("/product/")
+      : pathname === href || pathname.startsWith(`${href}/`);
 
-  // Menu drawer
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [menuAnimateIn, setMenuAnimateIn] = useState(false);
-
-  const CLOSE_MS = 220;
-
-  const inputRef = useRef<HTMLInputElement | null>(null);
-
-  // draft text (doesn't filter yet)
-  const [draft, setDraft] = useState("");
-
-  // keep input synced with current URL ?q= when opening search
-  useEffect(() => {
-    if (!searchOpen) return;
-    const q = params.get("q") ?? "";
-    setDraft(q);
-  }, [searchOpen, params]);
-
-  function openSearch() {
-    // optional: ensure only one drawer at a time
-    if (menuOpen) closeMenu();
-    setSearchOpen(true);
-    setSearchAnimateIn(false);
+  function openSearch(trigger: HTMLButtonElement) {
+    if (!searchInput.current) return;
+    searchInput.current.value = params.get("q") ?? "";
+    trigger.focus({ preventScroll: true });
+    searchDialog.current?.showModal();
   }
 
-  function closeSearch() {
-    setSearchAnimateIn(false);
-    window.setTimeout(() => setSearchOpen(false), CLOSE_MS);
-  }
-
-  function openMenu() {
-    // optional: ensure only one drawer at a time
-    if (searchOpen) closeSearch();
-    setMenuOpen(true);
-    setMenuAnimateIn(false);
-  }
-
-  function closeMenu() {
-    setMenuAnimateIn(false);
-    window.setTimeout(() => setMenuOpen(false), CLOSE_MS);
-  }
-
-  // animate + focus for search
-  useEffect(() => {
-    if (!searchOpen) return;
-    const t1 = window.setTimeout(() => setSearchAnimateIn(true), 10);
-    const t2 = window.setTimeout(() => inputRef.current?.focus(), 60);
-    return () => {
-      window.clearTimeout(t1);
-      window.clearTimeout(t2);
-    };
-  }, [searchOpen]);
-
-  // animate for menu
-  useEffect(() => {
-    if (!menuOpen) return;
-    const t = window.setTimeout(() => setMenuAnimateIn(true), 10);
-    return () => window.clearTimeout(t);
-  }, [menuOpen]);
-
-  function applySearch() {
-    const q = draft.trim();
-
+  function applySearch(query: string) {
     const next = new URLSearchParams(params.toString());
-    if (q) next.set("q", q);
+    if (query) next.set("q", query);
     else next.delete("q");
 
-    router.push(`/?${next.toString()}`);
-    closeSearch();
+    const suffix = next.toString();
+    router.push(suffix ? `/?${suffix}` : "/");
+    searchDialog.current?.close();
   }
 
-  const menuItems = [
-    { label: "Sneakers", href: "/" },
-    { label: "Clothing", href: "/clothing" },
-    { label: "Accessories", href: "/accessories" },
-    { label: "About Us", href: "/about" },
-    { label: "Policies", href: "/policies" },
-  ] as const;
-
-  const isActive = (href: string) => {
-    if (href === "/") return pathname === "/";
-    return pathname === href || pathname.startsWith(`${href}/`);
-  };
-
   return (
-    <header className="w-full bg-black border-b border-zinc-800">
-      <div className="mx-auto max-w-6xl px-6 py-6">
-        <div className="relative flex items-center justify-center">
-          <Link href="/" className="flex justify-center">
-            <Image src="/icon.png" alt="My Store" width={200} height={200} priority />
-          </Link>
+    <header className="border-b border-white/10 bg-[#0b0b0b] text-zinc-50">
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto] items-center gap-x-4 px-4 sm:px-6 md:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <Link href="/" className="relative my-2 block h-12 w-[7.5rem] overflow-hidden rounded-sm md:h-14 md:w-[8.75rem]">
+          <Image
+            src="/icon.png"
+            alt="JFLKicks home"
+            width={140}
+            height={134}
+            unoptimized
+            className="absolute top-1/2 w-full -translate-y-1/2 mix-blend-screen"
+          />
+        </Link>
 
-          {/* Left Menu */}
-          <div className="absolute left-0">
-            <button
-              type="button"
-              onClick={openMenu}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-900 transition"
-              aria-label="Open menu"
+        <nav aria-label="Shop categories" className="col-span-2 row-start-2 flex justify-between gap-3 border-t border-white/10 sm:justify-center sm:gap-8 md:col-span-1 md:col-start-2 md:row-start-1 md:gap-7 md:border-0">
+          {categories.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={isActive(href) ? "page" : undefined}
+              className={`border-b-2 px-1 py-3.5 text-sm font-semibold transition-colors md:py-6 ${isActive(href)
+                ? "border-[var(--store-accent)] text-white"
+                : "border-transparent text-zinc-400 hover:text-white"}`}
             >
-              <Image src={MenuIcon} alt="Menu" width={26} height={26} />
-            </button>
-          </div>
-
-          {/* Right Search */}
-          <div className="absolute right-0">
-            <button
-              type="button"
-              onClick={openSearch}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-zinc-900 transition"
-              aria-label="Open search"
-            >
-              <Image src={SearchIcon} alt="Search" width={20} height={20} />
-            </button>
-          </div>
-
-        </div>
-
-        {/* Navigation (desktop) */}
-        <nav className="mt-0 flex justify-center gap-6 sm:gap-10 md:gap-16 text-lg sm:text-xl md:text-2xl font-semibold text-zinc-300">
-          <Link
-            href="/"
-            className={`pb-3 transition ${pathname === "/"
-                ? "text-white border-b-2 border-white"
-                : "border-b-2 border-transparent hover:text-white"
-              }`}
-          >
-            Sneakers
-          </Link>
-
-          <Link
-            href="/clothing"
-            className={`pb-3 transition ${pathname === "/clothing" || pathname.startsWith("/clothing/")
-                ? "text-white border-b-2 border-white"
-                : "border-b-2 border-transparent hover:text-white"
-              }`}
-          >
-            Clothing
-          </Link>
-
-          <Link
-            href="/accessories"
-            className={`pb-3 transition ${pathname === "/accessories" || pathname.startsWith("/accessories/")
-                ? "text-white border-b-2 border-white"
-                : "border-b-2 border-transparent hover:text-white"
-              }`}
-          >
-            Accessories
-          </Link>
+              {label}
+            </Link>
+          ))}
         </nav>
+
+        <div className="col-start-2 row-start-1 flex justify-end gap-2 md:col-start-3">
+          <button type="button" className={iconButton} aria-label="Search products" aria-haspopup="dialog" onClick={(event) => openSearch(event.currentTarget)}>
+            <Search size={19} aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            className={iconButton}
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              menuDialog.current?.showModal();
+            }}
+          >
+            <Menu size={20} aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* SEARCH Drawer */}
-      {searchOpen && (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Close search"
-            onClick={closeSearch}
-            className={[
-              "absolute inset-0 bg-black/60 transition-opacity duration-200",
-              searchAnimateIn ? "opacity-100" : "opacity-0",
-            ].join(" ")}
-          />
-
-          <div
-            className={[
-              "absolute right-0 top-0 h-full w-[85%] max-w-sm bg-black shadow-xl",
-              "border-l border-zinc-800 flex flex-col",
-              "transform transition-transform duration-200 ease-out",
-              searchAnimateIn ? "translate-x-0" : "translate-x-full",
-            ].join(" ")}
-          >
-            <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
-              <div className="text-white font-medium text-lg">Search</div>
-              <button
-                type="button"
-                onClick={closeSearch}
-                className="rounded-md px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-900 transition"
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="p-5 space-y-3">
-              <input
-                ref={inputRef}
-                type="text"
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder="Search products…"
-                className="w-full rounded-md border border-zinc-700 bg-black px-4 py-2 text-sm text-white placeholder-zinc-400 focus:outline-none focus:ring-1 focus:ring-white"
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") applySearch();
-                  if (e.key === "Escape") closeSearch();
-                }}
-              />
-
-              <button
-                type="button"
-                onClick={applySearch}
-                className="w-full rounded-md bg-white text-black py-2 text-sm hover:opacity-90 transition"
-              >
-                Search
-              </button>
-
-              {!!(params.get("q") ?? "").trim() && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDraft("");
-                    const next = new URLSearchParams(params.toString());
-                    next.delete("q");
-                    router.push(`/?${next.toString()}`);
-                    closeSearch();
-                  }}
-                  className="w-full rounded-md border border-zinc-700 text-white py-2 text-sm hover:bg-zinc-900 transition"
-                >
-                  Clear search
-                </button>
-              )}
-            </div>
+      <dialog
+        ref={searchDialog}
+        aria-labelledby="store-search-title"
+        className="store-drawer"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+      >
+        <div className="p-5 sm:p-7">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 id="store-search-title" className="text-2xl font-bold tracking-tight">Search</h2>
+            <button type="button" className={iconButton} aria-label="Close search" onClick={() => searchDialog.current?.close()}>
+              <X size={19} aria-hidden="true" />
+            </button>
           </div>
-        </div>
-      )}
-
-      {/* MENU Drawer */}
-      {menuOpen && (
-        <div className="fixed inset-0 z-50">
-          <button
-            type="button"
-            aria-label="Close menu"
-            onClick={closeMenu}
-            className={[
-              "absolute inset-0 bg-black/60 transition-opacity duration-200",
-              menuAnimateIn ? "opacity-100" : "opacity-0",
-            ].join(" ")}
-          />
-
-          <div
-            className={[
-              "absolute left-0 top-0 h-full w-[85%] max-w-sm bg-black shadow-xl",
-              "border-r border-zinc-800 flex flex-col",
-              "transform transition-transform duration-200 ease-out",
-              menuAnimateIn ? "translate-x-0" : "-translate-x-full",
-            ].join(" ")}
+          <form
+            role="search"
+            className="space-y-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              applySearch(searchInput.current?.value.trim() ?? "");
+            }}
           >
-
-            <div className="p-5 border-b border-zinc-800 flex items-center justify-between">
-              <div className="text-white font-medium text-lg">Menu</div>
-              <button
-                type="button"
-                onClick={closeMenu}
-                className="rounded-md px-3 py-2 text-sm text-zinc-300 hover:bg-zinc-900 transition"
-              >
-                Close
-              </button>
-            </div>
-
-            <div className="p-3">
-              <ul className="space-y-1">
-                {menuItems.map((item) => (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      onClick={() => closeMenu()}
-                      className={[
-                        "flex items-center justify-between rounded-md px-4 py-3 text-sm transition",
-                        isActive(item.href)
-                          ? "bg-zinc-900 text-white"
-                          : "text-zinc-300 hover:bg-zinc-900 hover:text-white",
-                      ].join(" ")}
-                    >
-                      <span>{item.label}</span>
-                      <span className="text-zinc-500">›</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="mt-auto p-5 border-t border-zinc-800 text-xs text-zinc-500">
-              © {new Date().getFullYear()} My Store
-            </div>
-          </div>
+            <input
+              autoFocus
+              ref={searchInput}
+              type="search"
+              aria-label="Search by name, brand, or size"
+              placeholder="Search by name, brand, or size"
+              className="w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-base placeholder:text-zinc-400"
+            />
+            <button type="submit" className="w-full rounded-xl bg-[var(--store-accent)] px-4 py-3 text-sm font-bold text-black transition-colors hover:bg-white">Search</button>
+            {!!params.get("q") && (
+              <button type="button" className="w-full rounded-xl border border-white/15 px-4 py-3 text-sm font-semibold transition-colors hover:bg-white/10" onClick={() => applySearch("")}>Clear search</button>
+            )}
+          </form>
         </div>
-      )}
+      </dialog>
+
+      <dialog
+        ref={menuDialog}
+        aria-labelledby="store-menu-title"
+        className="store-drawer"
+        onClick={(event) => { if (event.target === event.currentTarget) event.currentTarget.close(); }}
+      >
+        <div className="p-5 sm:p-7">
+          <div className="mb-6 flex items-center justify-between gap-4">
+            <h2 id="store-menu-title" className="text-2xl font-bold tracking-tight">Menu</h2>
+            <button type="button" className={iconButton} aria-label="Close menu" onClick={() => menuDialog.current?.close()}>
+              <X size={19} aria-hidden="true" />
+            </button>
+          </div>
+          <nav aria-label="Site menu">
+            <ul className="divide-y divide-white/10 border-y border-white/10">
+              {menuItems.map(({ href, label }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={isActive(href) ? "page" : undefined}
+                    onClick={() => menuDialog.current?.close()}
+                    className="flex items-center justify-between gap-4 px-2 py-4 text-base font-semibold transition-colors hover:bg-white/5 aria-[current=page]:text-[var(--store-accent)]"
+                  >
+                    {label}
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      </dialog>
     </header>
   );
 }

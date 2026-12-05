@@ -2,17 +2,16 @@
 "use client";
 
 import { X } from "lucide-react";
+import type { Dispatch, Ref, SetStateAction } from "react";
 import MobileSection from "./MobileSection";
 
 type SortKey = "Newest" | "Oldest" | "PriceLow" | "PriceHigh";
 
 type Props = {
-    mobileOpen: boolean;
-    mobileAnimateIn: boolean;
+    dialogRef: Ref<HTMLDialogElement>;
     closeMobileDrawerDiscard: () => void;
     mobileApply: () => void;
     clearMobileDraft: () => void;
-    CLOSE_MS: number;
 
     brandOptions: (string | number)[];
     conditionOptions: (string | number)[];
@@ -23,7 +22,7 @@ type Props = {
     mStatuses: (string | number)[];
     setMStatuses: (v: (string | number)[]) => void;
     secStatus: boolean;
-    setSecStatus: (v: any) => void;
+    setSecStatus: Dispatch<SetStateAction<boolean>>;
 
     mBrands: (string | number)[];
     setMBrands: (v: (string | number)[]) => void;
@@ -44,28 +43,26 @@ type Props = {
     setMSort: (v: SortKey) => void;
 
     secBrand: boolean;
-    setSecBrand: (v: any) => void;
+    setSecBrand: Dispatch<SetStateAction<boolean>>;
 
     secCond: boolean;
-    setSecCond: (v: any) => void;
+    setSecCond: Dispatch<SetStateAction<boolean>>;
 
     secSize: boolean;
-    setSecSize: (v: any) => void;
+    setSecSize: Dispatch<SetStateAction<boolean>>;
 
     secPrice: boolean;
-    setSecPrice: (v: any) => void;
+    setSecPrice: Dispatch<SetStateAction<boolean>>;
 
     secSort: boolean;
-    setSecSort: (v: any) => void;
+    setSecSort: Dispatch<SetStateAction<boolean>>;
 };
 
 export default function FiltersMobileDrawer({
-    mobileOpen,
-    mobileAnimateIn,
+    dialogRef,
     closeMobileDrawerDiscard,
     mobileApply,
     clearMobileDraft,
-    CLOSE_MS, // not used here but kept if you want it later
     brandOptions,
     conditionOptions,
     sizeOptions,
@@ -100,8 +97,6 @@ export default function FiltersMobileDrawer({
     secSort,
     setSecSort,
 }: Props) {
-    if (!mobileOpen) return null;
-
     function toggleDraft(
         list: (string | number)[],
         setList: (v: (string | number)[]) => void,
@@ -111,32 +106,19 @@ export default function FiltersMobileDrawer({
     }
 
     return (
-        <div className="fixed inset-0 z-50 md:hidden">
-            {/* Backdrop */}
-            <button
-                type="button"
-                aria-label="Close filters"
-                onClick={closeMobileDrawerDiscard}
-                className={[
-                    "absolute inset-0 bg-black/40 transition-opacity duration-200 motion-reduce:transition-none",
-                    mobileAnimateIn ? "opacity-100" : "opacity-0",
-                ].join(" ")}
-            />
-
-            {/* Sheet */}
-            <div
-                className={[
-                    "absolute inset-x-0 bottom-0 h-[85vh] rounded-t-2xl bg-white dark:bg-zinc-950",
-                    "border-t border-zinc-200 dark:border-zinc-800 shadow-2xl flex flex-col",
-                    "transform transition-transform duration-200 ease-out will-change-transform motion-reduce:transition-none",
-                    mobileAnimateIn ? "translate-y-0" : "translate-y-full",
-                ].join(" ")}
-            >
+        <dialog
+            ref={dialogRef}
+            id="store-mobile-filters"
+            aria-labelledby="store-mobile-filter-title"
+            className="store-drawer store-filter-sheet"
+            onClick={(event) => { if (event.target === event.currentTarget) closeMobileDrawerDiscard(); }}
+        >
+            <div className="flex h-full flex-col">
                 {/* Header */}
                 <div className="flex items-center justify-between px-4 py-4 border-b border-zinc-200 dark:border-zinc-800">
-                    <div className="text-sm font-semibold text-black dark:text-zinc-50">
+                    <h2 id="store-mobile-filter-title" className="text-lg font-bold text-zinc-50">
                         Filters
-                    </div>
+                    </h2>
 
                     <div className="flex items-center gap-3">
                         <button
@@ -149,9 +131,10 @@ export default function FiltersMobileDrawer({
 
                         <button
                             type="button"
+                            autoFocus
                             onClick={closeMobileDrawerDiscard}
-                            className="rounded-md p-1 text-zinc-500 transition-colors duration-150 hover:text-zinc-800 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                            aria-label="Close"
+                            className="grid size-11 place-items-center rounded-full border border-white/15 text-zinc-200 transition-colors hover:bg-white/10"
+                            aria-label="Close filters"
                         >
                             <X className="h-5 w-5" />
                         </button>
@@ -334,7 +317,7 @@ export default function FiltersMobileDrawer({
                 </div>
 
                 {/* Footer */}
-                <div className="px-4 py-4 border-t border-zinc-200 dark:border-zinc-800 flex gap-3">
+                <div className="flex gap-3 border-t border-white/10 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
                     <button
                         type="button"
                         onClick={closeMobileDrawerDiscard}
@@ -346,12 +329,12 @@ export default function FiltersMobileDrawer({
                     <button
                         type="button"
                         onClick={mobileApply}
-                        className="w-1/2 rounded-md bg-zinc-900 text-white dark:bg-zinc-50 dark:text-black py-3 text-sm transition-all duration-150 hover:opacity-90 active:scale-[0.98]"
+                        className="w-1/2 rounded-md bg-[var(--store-accent)] py-3 text-sm font-bold text-black transition-colors hover:bg-white"
                     >
                         Apply
                     </button>
                 </div>
             </div>
-        </div>
+        </dialog>
     );
 }

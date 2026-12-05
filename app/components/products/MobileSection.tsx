@@ -18,6 +18,7 @@ export default function MobileSection({
     <div className="border-b border-zinc-200 dark:border-zinc-800">
       <button
         type="button"
+        aria-expanded={open}
         onClick={onToggle}
         className="w-full flex items-center justify-between py-4 text-left"
       >
@@ -33,15 +34,16 @@ export default function MobileSection({
 
       {/* Animated dropdown */}
       <div
+        inert={!open}
         className={[
-          "grid transition-[grid-template-rows] duration-200 ease-out",
+          "grid transition-[grid-template-rows] duration-200 ease-out motion-reduce:transition-none",
           open ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         ].join(" ")}
       >
         <div className="overflow-hidden">
           <div
             className={[
-              "pb-4 transition-opacity duration-200 ease-out",
+              "pb-4 transition-opacity duration-200 ease-out motion-reduce:transition-none",
               open ? "opacity-100" : "opacity-0",
             ].join(" ")}
           >
