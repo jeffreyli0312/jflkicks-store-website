@@ -27,6 +27,14 @@ body {
   outline-offset: 3px;
 }
 
+:where(.banner-jump-link, .banner-jump-target) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.banner-jump-target:focus {
+  outline: none;
+}
+
 body:has(.store-drawer[open]) {
   overflow: hidden;
 }

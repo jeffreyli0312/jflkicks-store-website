@@ -35,14 +35,14 @@ export default function AboutPage() {
             <p className="mx-auto mt-4 max-w-md text-base leading-relaxed text-zinc-200 sm:text-lg md:mx-0">
               Handpicked pairs, real photos, and a clear look at what you’re buying.
             </p>
-            <a href="#how-we-work" className="editorial-link mt-4">
+            <a href="#how-we-work" className="banner-jump-link editorial-link mt-4">
               See how we work <ArrowDown size={17} aria-hidden="true" />
             </a>
           </div>
         </div>
       </section>
 
-      <section id="how-we-work" tabIndex={-1} className="editorial-shell about-shell scroll-mt-8 py-16 sm:py-24 lg:py-28" aria-labelledby="process-title">
+      <section id="how-we-work" tabIndex={-1} className="banner-jump-target editorial-shell about-shell scroll-mt-8 py-16 sm:py-24 lg:py-28" aria-labelledby="process-title">
         <h2 id="process-title" className="editorial-heading text-center">How we work</h2>
         <ProcessStory />
       </section>

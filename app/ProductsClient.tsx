@@ -430,7 +430,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                                     catalog.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
                                 }}
-                                className="group mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5"
+                                className="banner-jump-link group mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5"
                             >
                                 {hero.action}
                                 <ArrowDown
@@ -443,7 +443,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                     </section>
                 )}
 
-                <section id="catalog" tabIndex={-1} className={hero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
+                <section id="catalog" tabIndex={-1} className={`banner-jump-target scroll-mt-5 ${hero ? "mt-8 sm:mt-12" : ""}`} aria-labelledby="catalog-title">
                     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
                         <div className="min-w-0">
                             {hero ? (
