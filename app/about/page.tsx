@@ -22,7 +22,7 @@ export default function AboutPage() {
                             JFLKicks is a curated sneaker shop built around authenticity, clean
                             condition standards, and a smooth buying experience. Every pair is
                             carefully selected, photographed, and listed with clear details so
-                            you know exactly what you’re getting. We are currently located in Waterloo, Ontario.
+                            you know exactly what you’re getting. We are currently located in Toronto, Ontario.
                         </p>
 
                         <div className="mt-7 flex flex-col sm:flex-row gap-3">

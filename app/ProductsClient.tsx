@@ -415,14 +415,33 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                             <h1 id="sneaker-hero-title" className="text-[clamp(2.5rem,6vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
                                 Find your <span className="block">next pair.</span>
                             </h1>
-                            <a href="#catalog" className="mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-colors hover:bg-white sm:mt-8 sm:px-5">
-                                Browse sneakers <ArrowDown size={17} aria-hidden="true" />
+                            <a
+                                href="#catalog"
+                                onClick={(event) => {
+                                    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+                                    const catalog = document.getElementById("catalog");
+                                    if (!catalog) return;
+
+                                    event.preventDefault();
+                                    if (window.location.hash !== "#catalog") window.history.pushState(null, "", "#catalog");
+                                    catalog.focus({ preventScroll: true });
+                                    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                                    catalog.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
+                                }}
+                                className="group mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5"
+                            >
+                                Browse sneakers
+                                <ArrowDown
+                                    size={17}
+                                    aria-hidden="true"
+                                    className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-y-0.5 motion-safe:group-focus-visible:translate-y-0.5 motion-safe:group-active:translate-y-1"
+                                />
                             </a>
                         </div>
                     </section>
                 )}
 
-                <section id="catalog" className={showHero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
+                <section id="catalog" tabIndex={-1} className={showHero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
                     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
                         <div className="min-w-0">
                             {showHero ? (

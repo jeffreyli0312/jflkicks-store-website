@@ -32,7 +32,7 @@ export default function ProductCard({ product, imageUrl }: {
                             src={imageUrl}
                             alt=""
                             fill
-                            sizes="(min-width: 1280px) 290px, (min-width: 768px) 33vw, 50vw"
+                            unoptimized
                             className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.035]"
                         />
                     ) : (

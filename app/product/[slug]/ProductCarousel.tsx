@@ -78,7 +78,7 @@ export default function ProductCarousel({ images, title }: Props) {
               alt={visible ? `${title} - image ${photo + 1}` : ""}
               aria-hidden={!visible}
               fill
-              sizes="(min-width: 1280px) 600px, (min-width: 1024px) 50vw, 100vw"
+              unoptimized
               className={visible ? "object-cover" : "invisible object-cover"}
               loading="eager"
               fetchPriority={visible || photo === requested ? "high" : "low"}
