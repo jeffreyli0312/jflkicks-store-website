@@ -127,7 +127,7 @@ export default function ScrollVideo({ sources, chapterId, active, pinned }: {
 
   return (
     <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${still})` }}>
-      {useFrames && <MobileScrollFrames chapterId={chapterId} enabled={loadVideo} source={sources.mobile} />}
+      {useFrames && <MobileScrollFrames enabled={loadVideo} source={sources.mobile} />}
       {shouldLoad && !failed && (
         <video
           ref={videoRef}

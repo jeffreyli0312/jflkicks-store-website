@@ -315,30 +315,6 @@ body:has(.store-drawer[open]) {
   }
 }
 
-@media (max-width: 63.999rem) and (prefers-reduced-motion: no-preference) {
-  .about-chapter::after {
-    display: block;
-    height: var(--chapter-hold);
-    content: "";
-  }
-
-  .about-chapter-content {
-    position: sticky;
-    top: 1rem;
-    max-width: min(100%, 44svh, 28rem);
-    margin-inline: auto;
-  }
-
-  .about-chapter-copy {
-    opacity: 0.88;
-    transition: opacity var(--chapter-fade);
-  }
-
-  .about-chapter[data-active="true"] .about-chapter-copy {
-    opacity: 1;
-  }
-}
-
 @media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
   .about-process {
     --process-height: min(68svh, 37rem);
