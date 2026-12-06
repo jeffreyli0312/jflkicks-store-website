@@ -7,6 +7,7 @@ import imageUrlBuilder from "@sanity/image-url";
 import { ArrowDown, SlidersHorizontal } from "lucide-react";
 import Image from "next/image";
 import collectionPhoto from "@/images/About_us_Collection.jpeg";
+import chainPhoto from "@/images/chain.jpg";
 
 import type { Product } from "../app/lib/products/types";
 import { uniqSorted } from "../app/lib/products/filterUtils";
@@ -27,6 +28,26 @@ const sanity = createClient({
 
 const builder = imageUrlBuilder(sanity);
 const statusOptions = ["Available", "Sold"];
+const catalogHeroes = {
+    "/": {
+        image: collectionPhoto,
+        imageClass: "object-cover object-[60%_47%] md:object-[center_45%]",
+        panelClass: "w-[62%] sm:w-[49%] md:w-[42%]",
+        sizes: "(min-width: 1280px) 510px, (min-width: 768px) 42vw, 62vw",
+        firstLine: "Find your",
+        secondLine: "next pair.",
+        action: "Browse sneakers",
+    },
+    "/accessories": {
+        image: chainPhoto,
+        imageClass: "object-cover object-[center_44%]",
+        panelClass: "aspect-[4/3] h-full w-auto max-w-[62%]",
+        sizes: "(min-width: 1280px) 490px, (min-width: 640px) 44vw, 62vw",
+        firstLine: "Finish",
+        secondLine: "the fit.",
+        action: "Browse accessories",
+    },
+};
 
 function urlFor(source: any) {
     return builder.image(source);
@@ -37,8 +58,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const searchTerm = (searchParams.get("q") ?? "").trim();
-    const isShoeCatalog = pathname === "/";
-    const showHero = isShoeCatalog && !searchTerm;
+    const hero = !searchTerm && (pathname === "/" || pathname === "/accessories") ? catalogHeroes[pathname] : null;
     const catalogTitle = pathname === "/clothing" ? "Clothing" : pathname === "/accessories" ? "Accessories" : "Sneakers";
     const [statuses, setStatuses] = useState<(string | number)[]>([]);
     const hasStatusFilter = statuses.length === 1;
@@ -379,22 +399,23 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     return (
         <div className="store-catalog bg-[#0b0b0b] text-zinc-50">
             <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
-                {showHero && (
-                    <section aria-labelledby="sneaker-hero-title" className="store-enter relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#151712] sm:rounded-3xl">
-                        <div className="absolute inset-0 -z-10 md:left-[35%]">
+                {hero && (
+                    <section aria-labelledby="catalog-hero-title" className="store-enter relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#151712] sm:rounded-3xl">
+                        <div className={`absolute inset-y-0 right-0 -z-10 bg-[#151712] ${hero.panelClass}`}>
                             <Image
-                                src={collectionPhoto}
+                                src={hero.image}
                                 alt=""
                                 fill
                                 preload
-                                sizes="(min-width: 1280px) 790px, (min-width: 768px) 65vw, 100vw"
-                                className="object-cover object-[65%_44%]"
+                                quality={88}
+                                sizes={hero.sizes}
+                                className={hero.imageClass}
                             />
-                            <div className="absolute inset-0 bg-gradient-to-r from-[#151712] via-[#151712]/85 to-[#151712]/25 md:via-[#151712]/50 md:to-transparent" />
+                            <div className="absolute inset-0 bg-gradient-to-r from-[#151712] via-[#151712]/45 to-transparent md:via-[#151712]/20" />
                         </div>
                         <div className="max-w-xl px-5 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
-                            <h1 id="sneaker-hero-title" className="text-[clamp(2.5rem,6vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
-                                Find your <span className="block">next pair.</span>
+                            <h1 id="catalog-hero-title" className="text-[clamp(2.5rem,6vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
+                                {hero.firstLine} <span className="block">{hero.secondLine}</span>
                             </h1>
                             <a
                                 href="#catalog"
@@ -411,21 +432,21 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                 }}
                                 className="group mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5"
                             >
-                                Browse sneakers
+                                {hero.action}
                                 <ArrowDown
                                     size={17}
                                     aria-hidden="true"
-                                    className="motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-y-0.5 motion-safe:group-focus-visible:translate-y-0.5 motion-safe:group-active:translate-y-1"
+                                    className="shrink-0 motion-safe:transition-transform motion-safe:duration-200 motion-safe:group-hover:translate-y-0.5 motion-safe:group-focus-visible:translate-y-0.5 motion-safe:group-active:translate-y-1"
                                 />
                             </a>
                         </div>
                     </section>
                 )}
 
-                <section id="catalog" tabIndex={-1} className={showHero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
+                <section id="catalog" tabIndex={-1} className={hero ? "mt-8 scroll-mt-5 sm:mt-12" : "scroll-mt-5"} aria-labelledby="catalog-title">
                     <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
                         <div className="min-w-0">
-                            {showHero ? (
+                            {hero ? (
                                 <h2 id="catalog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">{catalogTitle}</h2>
                             ) : (
                                 <h1 id="catalog-title" className="break-words text-3xl font-bold tracking-tight sm:text-4xl">

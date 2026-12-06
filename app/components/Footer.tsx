@@ -25,7 +25,7 @@ export default function Footer() {
                         <h3 className="mb-4 text-lg font-semibold text-white">Links</h3>
                         <ul className="space-y-2">
                             <li><Link href="/" className="hover:text-white">Search</Link></li>
-                            <li><Link href="/policies" className="hover:text-white">FAQs</Link></li>
+                            <li><Link href="/policies#faq" className="hover:text-white">FAQs</Link></li>
                             <li><Link href="/about" className="hover:text-white">About</Link></li>
                             <li><a
                                 href="mailto:jeffreyli0312@gmail.com"
