@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import MobileScrollFrames from "./MobileScrollFrames";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
 const still = "/singular-display-still.jpg";
@@ -28,7 +29,8 @@ export default function ScrollVideo({ sources, chapterId, active, pinned }: {
     () => window.matchMedia(motionQuery).matches,
     () => false,
   );
-  const shouldLoad = loadVideo || (pinned && active);
+  const useFrames = !pinned && !reducedMotion;
+  const shouldLoad = !useFrames && (loadVideo || (pinned && active));
 
   useEffect(() => {
     const section = document.getElementById(chapterId);
@@ -125,6 +127,7 @@ export default function ScrollVideo({ sources, chapterId, active, pinned }: {
 
   return (
     <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${still})` }}>
+      {useFrames && <MobileScrollFrames chapterId={chapterId} enabled={loadVideo} source={sources.mobile} />}
       {shouldLoad && !failed && (
         <video
           ref={videoRef}
