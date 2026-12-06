@@ -26,8 +26,7 @@ const sanity = createClient({
 });
 
 const builder = imageUrlBuilder(sanity);
-const shoeStatusDefault: (string | number)[] = [];
-const categoryStatusDefault: (string | number)[] = ["Available"];
+const statusOptions = ["Available", "Sold"];
 
 function urlFor(source: any) {
     return builder.image(source);
@@ -41,16 +40,8 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const isShoeCatalog = pathname === "/";
     const showHero = isShoeCatalog && !searchTerm;
     const catalogTitle = pathname === "/clothing" ? "Clothing" : pathname === "/accessories" ? "Accessories" : "Sneakers";
-    const defaultStatuses = isShoeCatalog ? shoeStatusDefault : categoryStatusDefault;
-    const statusOptions = useMemo(() => ["Available", "Sold"], []);
-    const [statuses, setStatuses] = useState(defaultStatuses);
-    const hasStatusFilter = isShoeCatalog
-        ? statuses.length === 1
-        : !(statuses.length === 1 && statuses[0] === "Available");
-
-    function applyStatuses(next: (string | number)[]) {
-        setStatuses(next.length ? next : defaultStatuses);
-    }
+    const [statuses, setStatuses] = useState<(string | number)[]>([]);
+    const hasStatusFilter = statuses.length === 1;
 
     // ✅ Determine which types this page should show by default
     const pageTypes = useMemo(() => {
@@ -228,17 +219,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
             }
 
 
-            // An empty status selection includes both available and sold items.
-            if (statuses.length) {
-                const isSold = !!p.sold;
-                const isAvailable = !isSold;
-
-                const wantAvailable = statuses.includes("Available");
-                const wantSold = statuses.includes("Sold");
-
-                if (!wantAvailable && isAvailable) return false;
-                if (!wantSold && isSold) return false;
-            }
+            if (hasStatusFilter && !statuses.includes(p.sold ? "Sold" : "Available")) return false;
 
             if (brands.length && !brands.includes(p.brand ?? "")) return false;
             if (conditions.length && !conditions.includes(p.condition ?? "")) return false;
@@ -281,7 +262,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         // no search term -> normal sorting
         list = [...list].sort((a, b) => {
-            if (isShoeCatalog && sort === "Newest" && !!a.sold !== !!b.sold) {
+            if (sort === "Newest" && !!a.sold !== !!b.sold) {
                 return Number(!!a.sold) - Number(!!b.sold);
             }
 
@@ -297,7 +278,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         return list;
 
-    }, [scopedProducts, brands, conditions, sizes, statuses, minPrice, maxPrice, sort, searchTerm, typeFilter, isShoeCatalog]);
+    }, [scopedProducts, brands, conditions, sizes, statuses, hasStatusFilter, minPrice, maxPrice, sort, searchTerm, typeFilter]);
 
     const hasAnyFilters =
         hasStatusFilter ||
@@ -309,7 +290,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
 
     function clearAll() {
-        setStatuses(defaultStatuses);
+        setStatuses([]);
         setBrands([]);
         setConditions([]);
         setSizes([]);
@@ -338,7 +319,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const [secPrice, setSecPrice] = useState(false);
     const [secSort, setSecSort] = useState(false);
 
-    const [mStatuses, setMStatuses] = useState(defaultStatuses);
+    const [mStatuses, setMStatuses] = useState<(string | number)[]>([]);
     const [secStatus, setSecStatus] = useState(false);
 
     function openMobileDrawer(trigger: HTMLButtonElement) {
@@ -370,7 +351,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         setMinPrice(mMinPrice);
         setMaxPrice(mMaxPrice);
         setSort(mSort);
-        applyStatuses(mStatuses);
+        setStatuses(mStatuses);
         closeMobileDrawerDiscard();
     }
 
@@ -381,7 +362,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         setMMinPrice("");
         setMMaxPrice("");
         setMSort("Newest");
-        setMStatuses(defaultStatuses);
+        setMStatuses([]);
     }
 
     const mobileAppliedCount = useMemo(() => {
@@ -485,7 +466,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                         setSort={setSort}
                         statusOptions={statusOptions}
                         statuses={statuses}
-                        setStatuses={applyStatuses}
+                        setStatuses={setStatuses}
                         hasStatusFilter={hasStatusFilter}
                     />
 
@@ -534,7 +515,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                         key={`status-${String(s)}`}
                                         text={`Status: ${String(s)}`}
                                         onRemove={() => {
-                                            applyStatuses(statuses.filter((x) => x !== s));
+                                            setStatuses(statuses.filter((x) => x !== s));
                                         }}
                                     />
                                 ))}
@@ -640,7 +621,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                 setSecSort={setSecSort}
                 statusOptions={statusOptions}
                 mStatuses={mStatuses}
-                setMStatuses={(next) => setMStatuses(next.length ? next : defaultStatuses)}
+                setMStatuses={setMStatuses}
                 secStatus={secStatus}
                 setSecStatus={setSecStatus}
             />
