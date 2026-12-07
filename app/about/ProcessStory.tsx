@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useSyncExternalStore } from "react";
 import { SearchCheck, Camera, PackageCheck } from "lucide-react";
 import sourcingPhoto from "@/images/shopping.jpg";
 import detailPhoto from "@/images/gamma.jpg";
 import useActiveSection from "../lib/useActiveSection";
-import ScrollVideo from "./ScrollVideo";
+import HandoffScrollFrames from "./HandoffScrollFrames";
+import HandoffVideo from "./HandoffVideo";
 
 const chapters = [
   {
@@ -30,40 +30,27 @@ const chapters = [
     title: "Pack & hand off",
     description: "We pack orders securely for tracked shipping or confirm a time and place with you for a local meetup.",
     icon: PackageCheck,
-    video: {
-      original: "/singular-display-original.mp4",
-      compatible: "/singular-display-hlg.mp4",
-      mobile: "/singular-display-mobile.mp4",
-    },
+    video: true,
   },
 ];
 
 const chapterIds = chapters.map(({ id }) => id);
+const chapterMarker = 0.52;
 
 type Chapter = (typeof chapters)[number];
 
-const pinnedLayoutQuery = "(min-width: 64rem) and (prefers-reduced-motion: no-preference)";
-
-function subscribeToLayout(listener: () => void) {
-  const layout = window.matchMedia(pinnedLayoutQuery);
-  layout.addEventListener("change", listener);
-  return () => layout.removeEventListener("change", listener);
-}
-
-function ChapterMedia({ chapter, active, sizes, pinned = false, pinnedLayout }: {
+function ChapterMedia({ chapter, sizes, pinned }: {
   chapter: Chapter;
-  active: boolean;
   sizes: string;
-  pinned?: boolean;
-  pinnedLayout: boolean;
+  pinned: boolean;
 }) {
   if (chapter.image) {
     return <Image src={chapter.image} alt="" fill quality={88} sizes={sizes} className={`object-cover ${chapter.framing}`} />;
   }
 
-  return pinned === pinnedLayout
-    ? <ScrollVideo sources={chapter.video} chapterId={chapter.id} active={active} pinned={pinned} />
-    : null;
+  return pinned
+    ? <HandoffScrollFrames chapterId={chapter.id} marker={chapterMarker} />
+    : <HandoffVideo />;
 }
 
 function ChapterCopy({ chapter, headingId }: { chapter: Chapter; headingId?: string }) {
@@ -81,8 +68,7 @@ function ChapterCopy({ chapter, headingId }: { chapter: Chapter; headingId?: str
 }
 
 export default function ProcessStory() {
-  const activeChapter = useActiveSection(chapterIds, 0.52);
-  const pinnedLayout = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(pinnedLayoutQuery).matches, () => false);
+  const activeChapter = useActiveSection(chapterIds, chapterMarker);
 
   return (
     <div className="about-process mt-8 sm:mt-12">
@@ -90,7 +76,7 @@ export default function ProcessStory() {
         <div className="about-process-media">
           {chapters.map((chapter) => (
             <div key={chapter.id} className="about-process-frame" data-active={activeChapter === chapter.id} inert={activeChapter !== chapter.id}>
-              <ChapterMedia chapter={chapter} active={activeChapter === chapter.id} sizes="512px" pinned pinnedLayout={pinnedLayout} />
+              <ChapterMedia chapter={chapter} sizes="(min-width: 1024px) 512px, (min-width: 500px) 448px, 92vw" pinned />
             </div>
           ))}
         </div>
@@ -101,6 +87,9 @@ export default function ProcessStory() {
             </div>
           ))}
         </div>
+        <div className="about-process-progress" aria-hidden="true">
+          {chapters.map(({ id }) => <span key={id} data-active={activeChapter === id} />)}
+        </div>
       </div>
       <div className="about-process-chapters min-w-0">
         {chapters.map((chapter) => {
@@ -108,8 +97,8 @@ export default function ProcessStory() {
           return (
             <section key={id} id={id} className={`about-chapter${chapter.video ? " about-video-chapter" : ""}`} data-active={activeChapter === id} aria-labelledby={`${id}-title`}>
               <div className="about-chapter-content">
-                <div className="about-chapter-photo relative aspect-[4/5] max-w-md overflow-hidden rounded-2xl bg-zinc-900">
-                  <ChapterMedia chapter={chapter} active sizes="(min-width: 500px) 448px, 92vw" pinnedLayout={pinnedLayout} />
+                <div className="about-chapter-photo relative aspect-[3/4] max-w-md overflow-hidden rounded-2xl bg-zinc-900">
+                  <ChapterMedia chapter={chapter} sizes="(min-width: 500px) 448px, 92vw" pinned={false} />
                 </div>
                 <div className="mt-6">
                   <ChapterCopy chapter={chapter} headingId={`${id}-title`} />

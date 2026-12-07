@@ -301,7 +301,11 @@ body:has(.store-drawer[open]) {
 
   .about-process {
     --chapter-hold: clamp(7rem, 17svh, 11rem);
-    --chapter-fade: 400ms cubic-bezier(0.2, 0.65, 0.35, 1);
+    --chapter-fade: 320ms cubic-bezier(0.2, 0.65, 0.35, 1);
+    --process-media-height: min(52svh, calc((100vw - 2rem) * 4 / 3), 31rem);
+    --process-top: max(0.75rem, calc((100svh - var(--process-media-height) - 9rem) / 2));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .about-chapter-icon {
@@ -313,17 +317,6 @@ body:has(.store-drawer[open]) {
     background: var(--store-accent);
     color: #171915;
   }
-}
-
-@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
-  .about-process {
-    --process-height: min(68svh, 37rem);
-    --process-top: max(1.5rem, calc((100svh - var(--process-height)) / 2));
-    display: grid;
-    max-width: none;
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .about-process-stage,
   .about-process-chapters {
     grid-area: 1 / 1;
@@ -333,20 +326,22 @@ body:has(.store-drawer[open]) {
     position: sticky;
     top: var(--process-top);
     display: grid;
-    grid-template-columns: minmax(0, min(57.5svh, 32rem)) minmax(0, 28rem);
-    justify-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "caption" "media" "progress";
     align-self: start;
-    gap: clamp(2rem, 6vw, 6rem);
+    gap: 1rem;
     z-index: 1;
-    height: var(--process-height);
   }
 
   .about-process-media {
+    grid-area: media;
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    border: 1px solid rgb(255 255 255 / 12%);
-    border-radius: 1.5rem;
+    justify-self: center;
+    width: min(100%, calc(var(--process-media-height) * 0.75));
+    aspect-ratio: 3 / 4;
+    border-radius: clamp(1rem, 2vw, 1.5rem);
     background: #20211e;
   }
 
@@ -363,6 +358,7 @@ body:has(.store-drawer[open]) {
   }
 
   .about-process-captions {
+    grid-area: caption;
     display: grid;
     min-width: 0;
   }
@@ -371,14 +367,33 @@ body:has(.store-drawer[open]) {
     grid-area: 1 / 1;
     align-self: center;
     opacity: 0;
-    translate: 0 6px;
-    transition: opacity 120ms ease, translate var(--chapter-fade);
+    translate: 0 4px;
+    transition: opacity 110ms ease, translate var(--chapter-fade);
   }
 
   .about-process-caption[data-active="true"] {
     opacity: 1;
     translate: 0;
-    transition: opacity 280ms ease 120ms, translate var(--chapter-fade);
+    transition: opacity 230ms ease 80ms, translate var(--chapter-fade);
+  }
+
+  .about-process-progress {
+    grid-area: progress;
+    display: flex;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+
+  .about-process-progress span {
+    width: 1.25rem;
+    height: 0.1875rem;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 23%);
+    transition: background-color var(--chapter-fade);
+  }
+
+  .about-process-progress span[data-active="true"] {
+    background: var(--store-accent);
   }
 
   .about-chapter {
@@ -390,7 +405,7 @@ body:has(.store-drawer[open]) {
   }
 
   .about-video-chapter {
-    min-height: calc(var(--process-top) + var(--process-height) + var(--chapter-hold));
+    min-height: 105svh;
   }
 
   .about-process-chapters .about-chapter-content {
@@ -399,5 +414,75 @@ body:has(.store-drawer[open]) {
 
   .about-chapter-photo {
     display: none;
+  }
+}
+
+@media (max-width: 63.999rem) and (prefers-reduced-motion: no-preference) {
+  .about-process-caption .about-chapter-copy {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 0.625rem;
+    row-gap: 0.5rem;
+  }
+
+  .about-process-caption .about-chapter-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .about-process-caption h3 {
+    margin-top: 0;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+  }
+
+  .about-process-caption p {
+    grid-column: 1 / -1;
+    margin-top: 0;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+}
+
+@media (30rem <= width < 64rem) and (orientation: landscape) and (max-height: 36rem) and (prefers-reduced-motion: no-preference) {
+  .about-process {
+    --process-media-height: min(68svh, 25rem);
+    --process-top: max(0.75rem, calc((100svh - var(--process-media-height)) / 2));
+    max-width: 42rem;
+  }
+
+  .about-process-stage {
+    grid-template-columns: minmax(0, calc(var(--process-media-height) * 0.75)) minmax(0, 20rem);
+    grid-template-areas: "media caption";
+    justify-content: center;
+    align-items: center;
+    gap: 1.25rem;
+  }
+
+  .about-process-progress {
+    display: none;
+  }
+}
+
+@media (min-width: 64rem) and (prefers-reduced-motion: no-preference) {
+  .about-process {
+    --process-media-height: min(68svh, 37rem);
+    --process-top: max(1.5rem, calc((100svh - var(--process-media-height)) / 2));
+    max-width: none;
+  }
+
+  .about-process-stage {
+    grid-template-columns: minmax(0, calc(var(--process-media-height) * 0.75)) minmax(0, 28rem);
+    grid-template-areas: "media caption";
+    justify-content: center;
+    gap: clamp(2rem, 6vw, 6rem);
+  }
+
+  .about-process-progress {
+    display: none;
+  }
+
+  .about-video-chapter {
+    min-height: calc(var(--process-top) + var(--process-media-height) + var(--chapter-hold));
   }
 }

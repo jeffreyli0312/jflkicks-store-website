@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUpRight } from "lucide-react";
 import sneakerPhoto from "@/images/sneakers.png";
 import founderPhoto from "@/images/About_us_Photo.jpg";
 import ProcessStory from "./ProcessStory";
+import { desktopFrames, desktopWidth, mobileFrames, motionAllowed } from "./handoffMedia";
 
 export const metadata: Metadata = {
   title: { absolute: "About Us | JFLKicks" },
@@ -14,6 +15,8 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <div className="editorial-page pt-5 sm:pt-8">
+      <link rel="preload" as="image" href={desktopFrames.sheets[0]} media={`${motionAllowed} and ${desktopWidth}`} />
+      <link rel="preload" as="image" href={mobileFrames.sheets[0]} media={`${motionAllowed} and (width < 64rem)`} />
       <section className="about-hero relative isolate overflow-hidden rounded-2xl border border-white/10 sm:rounded-3xl" aria-labelledby="about-title">
         <div className="about-hero-photo">
           <Image
