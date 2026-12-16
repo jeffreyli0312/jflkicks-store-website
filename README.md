@@ -4,6 +4,27 @@ A modern sneaker & apparel e-commerce website built with **Next.js** and powered
 
 Designed for performance, scalability, and real-time content updates.
 
+## Facebook Marketplace ratings
+
+1. [Connect Facebook to Lobstr](https://docs.lobstr.io/accounts) and confirm your seller ID or Marketplace profile URL in the [ratings API explorer](https://docs.lobstr.io/operations/facebook_marketplace/reviews/list).
+2. Add the following server-side environment variables in Vercel under **Production**. For local testing, use `.env.local` instead.
+
+   | Variable | Value |
+   | --- | --- |
+   | `FACEBOOK_MARKETPLACE_SELLER` | Your actual Marketplace seller ID or profile URL |
+   | `LOBSTR_API_KEY` | Your Lobstr API key |
+   | `SANITY_API_WRITE_TOKEN` | A Sanity token with write access to the site's dataset |
+   | `CRON_SECRET` | A random secret of at least 32 characters |
+
+3. Deploy to production. Vercel calls `/api/marketplace-reviews/sync` on Mondays at 14:00 UTC. Each sync fetches one page of up to eight ratings and saves it to Sanity. The About page shows the saved ratings after the first successful sync.
+
+To populate the section right away, run this once in PowerShell with `CRON_SECRET` set in the current shell. Use `http://localhost:3000` while running `npm run dev` to test locally. A local sync writes to the dataset configured in `.env.local`.
+
+```powershell
+Invoke-RestMethod -Uri 'https://jflkicks-store.vercel.app/api/marketplace-reviews/sync' `
+  -Headers @{ Authorization = "Bearer $env:CRON_SECRET" }
+```
+
 ---
 
 ## 🌐 Live Demo

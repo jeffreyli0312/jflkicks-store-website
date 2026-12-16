@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUpRight } from "lucide-react";
 import sneakerPhoto from "@/images/sneakers.png";
 import founderPhoto from "@/images/About_us_Photo.jpg";
 import ProcessStory from "./ProcessStory";
+import MarketplaceReviews from "./MarketplaceReviews";
 import { desktopFrames, desktopWidth, mobileFrames, motionAllowed } from "./handoffMedia";
 
 export const metadata: Metadata = {
@@ -72,6 +73,8 @@ export default function AboutPage() {
           </div>
         </div>
       </section>
+
+      <MarketplaceReviews />
 
       <section className="editorial-shell py-16 text-center sm:py-24" aria-labelledby="about-shop-title">
         <h2 id="about-shop-title" className="editorial-heading">Find your next pair.</h2>

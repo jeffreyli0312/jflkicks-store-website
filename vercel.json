@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    {
+      "path": "/api/marketplace-reviews/sync",
+      "schedule": "0 14 * * 1"
+    }
+  ]
+}
