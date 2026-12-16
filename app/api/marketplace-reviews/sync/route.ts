@@ -1,15 +1,46 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { revalidatePath } from "next/cache";
 import { client } from "@/sanity/lib/client";
-import { marketplaceProfileUrl, marketplaceReviewsId, type MarketplaceRating } from "@/sanity/lib/marketplaceReviews";
+import {
+  marketplaceProfileUrl,
+  marketplaceReviewsId,
+  type MarketplaceRating,
+  type MarketplaceSellerRating,
+} from "@/sanity/lib/marketplaceReviews";
 
 export const maxDuration = 60;
 
 type LobstrReview = {
   id?: unknown;
   rating?: unknown;
+  created_at?: unknown;
   author?: { name?: unknown } | null;
   source_url?: unknown;
 };
+
+type LobstrSeller = {
+  rating?: { value?: unknown; count?: unknown } | null;
+};
+
+type LobstrOperation = "reviews/list" | "sellers/get";
+
+function runLobstr(operation: LobstrOperation, seller: string, apiKey: string) {
+  return fetch("https://api.lobstr.io/v2/run", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      source: "facebook_marketplace",
+      operation,
+      options: { seller },
+      timeout_s: 20,
+    }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(23_000),
+  });
+}
 
 export async function GET(request: Request) {
   const { CRON_SECRET, LOBSTR_API_KEY, FACEBOOK_MARKETPLACE_SELLER, SANITY_API_WRITE_TOKEN } = process.env;
@@ -27,20 +58,7 @@ export async function GET(request: Request) {
   let profileUrl = marketplaceProfileUrl(seller);
 
   try {
-    const response = await fetch("https://api.lobstr.io/v2/run", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOBSTR_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        source: "facebook_marketplace",
-        operation: "reviews/list",
-        options: { seller },
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(35_000),
-    });
+    const response = await runLobstr("reviews/list", seller, LOBSTR_API_KEY);
 
     if (!response.ok) {
       return Response.json({ error: "Lobstr rejected the review request", upstreamStatus: response.status }, { status: 502 });
@@ -60,12 +78,46 @@ export async function GET(request: Request) {
       }
 
       const name = typeof review.author?.name === "string" ? review.author.name.trim() : "";
-      byId.set(review.id, { _key: review.id, _type: "object", name: name || "Marketplace buyer", rating: review.rating });
+      const timestamp = typeof review.created_at === "string" ? Date.parse(review.created_at) : NaN;
+      byId.set(review.id, {
+        _key: review.id,
+        _type: "object",
+        name: name || "Marketplace buyer",
+        rating: review.rating,
+        createdAt: Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : undefined,
+      });
       profileUrl ??= marketplaceProfileUrl(review.source_url);
     }
     ratings = Array.from(byId.values());
   } catch {
     return Response.json({ error: "Could not read a valid ratings page from Lobstr" }, { status: 502 });
+  }
+
+  let sellerRating: MarketplaceSellerRating | undefined;
+  try {
+    // Lobstr spaces Marketplace calls for the same Facebook account 4 to 7 seconds apart.
+    await delay(7_000);
+    const response = await runLobstr("sellers/get", seller, LOBSTR_API_KEY);
+    if (!response.ok) {
+      return Response.json({ error: "Lobstr rejected the seller profile request", upstreamStatus: response.status }, { status: 502 });
+    }
+
+    const run = await response.json();
+    const profile: LobstrSeller | undefined = Array.isArray(run?.results) ? run.results[0] : undefined;
+    if (run?.status !== "succeeded" || !profile || typeof profile !== "object") {
+      throw new Error("Invalid Lobstr seller profile");
+    }
+
+    const value = profile.rating?.value;
+    const count = profile.rating?.count;
+    if (typeof value === "number" && value >= 1 && value <= 5) {
+      sellerRating = {
+        value,
+        count: typeof count === "number" && Number.isInteger(count) && count > 0 ? count : undefined,
+      };
+    }
+  } catch {
+    return Response.json({ error: "Could not read a valid seller profile from Lobstr" }, { status: 502 });
   }
 
   try {
@@ -74,6 +126,7 @@ export async function GET(request: Request) {
       _type: "marketplaceReviews",
       profileUrl,
       ratings,
+      sellerRating,
       syncedAt: new Date().toISOString(),
     }, { visibility: "sync" });
   } catch {

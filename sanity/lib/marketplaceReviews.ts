@@ -7,11 +7,18 @@ export type MarketplaceRating = {
   _type: "object";
   name: string;
   rating: number;
+  createdAt?: string;
+};
+
+export type MarketplaceSellerRating = {
+  value: number;
+  count?: number;
 };
 
 type MarketplaceReviewsSnapshot = {
   profileUrl?: string;
   ratings: MarketplaceRating[];
+  sellerRating?: MarketplaceSellerRating | null;
 };
 
 export function marketplaceProfileUrl(value: unknown): string | undefined {
@@ -27,7 +34,7 @@ export function marketplaceProfileUrl(value: unknown): string | undefined {
 export async function getMarketplaceReviews() {
   try {
     const snapshot = await client.withConfig({ useCdn: false }).fetch<MarketplaceReviewsSnapshot | null>(
-      `*[_id == $id && _type == "marketplaceReviews"][0]{profileUrl, "ratings": coalesce(ratings, [])}`,
+      `*[_id == $id && _type == "marketplaceReviews"][0]{profileUrl, sellerRating, "ratings": coalesce(ratings, [])}`,
       { id: marketplaceReviewsId },
       { next: { revalidate: 3600 } },
     );

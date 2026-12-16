@@ -16,7 +16,7 @@ Designed for performance, scalability, and real-time content updates.
    | `SANITY_API_WRITE_TOKEN` | A Sanity token with write access to the site's dataset |
    | `CRON_SECRET` | A random secret of at least 32 characters |
 
-3. Deploy to production. Vercel calls `/api/marketplace-reviews/sync` on Mondays at 14:00 UTC. Each sync fetches one page of up to eight ratings and saves it to Sanity. The About page shows the saved ratings after the first successful sync.
+3. Deploy to production. Vercel calls `/api/marketplace-reviews/sync` on Mondays at 14:00 UTC. Each sync uses up to two Lobstr credits to fetch one page of up to eight dated ratings and Facebook's overall seller rating. It saves both to Sanity for the About page.
 
 To populate the section right away, run this once in PowerShell with `CRON_SECRET` set in the current shell. Use `http://localhost:3000` while running `npm run dev` to test locally. A local sync writes to the dataset configured in `.env.local`.
 
