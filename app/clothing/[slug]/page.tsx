@@ -1,7 +1,8 @@
 import { createClient } from "@sanity/client";
 import ProductCarousel from "../../product/[slug]/ProductCarousel";
 import type { Metadata } from "next";
-import Link from "next/link";
+import ProductPurchase from "@/app/components/products/ProductPurchase";
+import { formatProductPrice } from "@/app/lib/products/price";
 
 const sanity = createClient({
     projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
@@ -85,7 +86,7 @@ export default async function ClothingPage({ params }: Props) {
 
                                         {typeof clothing.price === "number" && (
                                             <p className="text-xl sm:text-2xl font-semibold">
-                                                ${clothing.price}
+                                                {formatProductPrice(clothing.price)}
                                             </p>
                                         )}
 
@@ -103,38 +104,20 @@ export default async function ClothingPage({ params }: Props) {
                                     </div>
 
                                     {/* Description */}
-                                    {clothing.description && clothing.condition && (
-                                        <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
-                                            {clothing.condition}, {clothing.description}
-                                        </p>
+                                    {clothing.condition && (
+                                      <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
+                                        <span className="block text-sm font-semibold">Condition</span>
+                                        {clothing.condition}
+                                      </p>
+                                    )}
+                                    {clothing.description && (
+                                      <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
+                                        {clothing.description}
+                                      </p>
                                     )}
 
                                     {/* CTA */}
-                                    {clothing.sold ? (
-                                        <div
-                                            className="inline-flex w-full items-center justify-center rounded-xl
-                      border-2 border-black/40 dark:border-white/40
-                      bg-transparent px-6 py-4 text-base sm:text-lg font-semibold
-                      text-black/50 dark:text-white/50
-                      cursor-not-allowed"
-                                        >
-                                            Sold
-                                        </div>
-                                    ) : (
-                                        <Link
-                                            href="https://instagram.com/jflkicks"
-                                            className="inline-flex w-full items-center justify-center rounded-xl
-                      border-2 border-black dark:border-white
-                      bg-transparent px-6 py-4 text-base sm:text-lg font-semibold
-                      text-black dark:text-white
-                      transition-colors
-                      hover:bg-black hover:text-white
-                      dark:hover:bg-white dark:hover:text-black
-                      active:scale-[0.98]"
-                                        >
-                                            Contact Us
-                                        </Link>
-                                    )}
+                                    <ProductPurchase sold={clothing.sold} />
 
                                     {/* Trust + Help block */}
                                     <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-5">

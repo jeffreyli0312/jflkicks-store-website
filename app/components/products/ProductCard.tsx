@@ -1,14 +1,8 @@
 import { ArrowUpRight, ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { formatProductPrice } from "../../lib/products/price";
 import type { Product } from "../../lib/products/types";
-
-const currency = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-    minimumFractionDigits: 0,
-});
 
 export default function ProductCard({ product, imageUrl }: {
     product: Product;
@@ -52,7 +46,7 @@ export default function ProductCard({ product, imageUrl }: {
                     <h3 className="break-words text-sm font-semibold leading-snug text-zinc-50 sm:text-base">{product.title}</h3>
                     {details && <p className="break-words text-xs text-zinc-400 sm:text-sm">{details}</p>}
                     <div className="mt-auto flex min-h-5 items-center justify-between gap-2 pt-1">
-                        {product.price != null && <p className="text-sm font-bold tabular-nums text-zinc-50 sm:text-base">{currency.format(product.price)}</p>}
+                        {product.price != null && <p className="text-sm font-bold tabular-nums text-zinc-50 sm:text-base">{formatProductPrice(product.price)}</p>}
                         <ArrowUpRight size={16} aria-hidden="true" className="ml-auto shrink-0 text-zinc-400 transition-colors group-hover:text-[var(--store-accent)] group-focus-visible:text-[var(--store-accent)]" />
                     </div>
                 </div>

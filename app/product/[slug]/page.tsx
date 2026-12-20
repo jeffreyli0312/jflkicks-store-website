@@ -1,7 +1,8 @@
 import { createClient } from "@sanity/client";
 import ProductCarousel from "./ProductCarousel";
 import type { Metadata } from "next";
-import Link from "next/link";
+import ProductPurchase from "@/app/components/products/ProductPurchase";
+import { formatProductPrice } from "@/app/lib/products/price";
 
 const sanity = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
@@ -85,7 +86,7 @@ export default async function ProductPage({ params }: Props) {
 
                     {typeof product.price === "number" && (
                       <p className="text-xl sm:text-2xl font-semibold">
-                        ${product.price}
+                        {formatProductPrice(product.price)}
                       </p>
                     )}
 
@@ -103,38 +104,20 @@ export default async function ProductPage({ params }: Props) {
                   </div>
 
                   {/* Description */}
-                  {product.description && product.condition && (
+                  {product.condition && (
                     <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
-                      {product.condition}, {product.description}
+                      <span className="block text-sm font-semibold">Condition</span>
+                      {product.condition}
+                    </p>
+                  )}
+                  {product.description && (
+                    <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
+                      {product.description}
                     </p>
                   )}
 
                   {/* CTA */}
-                  {product.sold ? (
-                    <div
-                      className="inline-flex w-full items-center justify-center rounded-xl
-               border-2 border-black/40 dark:border-white/40
-               bg-transparent px-6 py-4 text-base sm:text-lg font-semibold
-               text-black/50 dark:text-white/50
-               cursor-not-allowed"
-                    >
-                      Sold
-                    </div>
-                  ) : (
-                    <Link
-                      href="https://instagram.com/jflkicks"
-                      className="inline-flex w-full items-center justify-center rounded-xl
-               border-2 border-black dark:border-white
-               bg-transparent px-6 py-4 text-base sm:text-lg font-semibold
-               text-black dark:text-white
-               transition-colors
-               hover:bg-black hover:text-white
-               dark:hover:bg-white dark:hover:text-black
-               active:scale-[0.98]"
-                    >
-                      Contact Us
-                    </Link>
-                  )}
+                  <ProductPurchase sold={product.sold} />
 
 
                   {/* Trust + Help block */}
