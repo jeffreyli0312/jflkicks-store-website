@@ -1,56 +1,120 @@
-import { ArrowUpRight, Star } from "lucide-react";
-import { getMarketplaceReviews } from "@/sanity/lib/marketplaceReviews";
+import { ArrowUpRight, ChevronDown, Star } from "lucide-react";
+import type { getMarketplaceReviews, MarketplaceRating } from "@/sanity/lib/marketplaceReviews";
 
 const ratingDate = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const starValue = new Intl.NumberFormat("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const ratingCount = new Intl.NumberFormat("en-US");
+const ratingsSectionId = "marketplace-ratings";
+const initialRatingCount = 4;
 
-export default async function MarketplaceReviews() {
-  const snapshot = await getMarketplaceReviews();
+type MarketplaceReviewsProps = {
+  reviews: ReturnType<typeof getMarketplaceReviews>;
+};
 
+function ratingTimestamp(createdAt?: string) {
+  const timestamp = createdAt ? Date.parse(createdAt) : NaN;
+  return Number.isFinite(timestamp) ? timestamp : Number.MIN_SAFE_INTEGER;
+}
+
+function RatingGrid({ ratings }: { ratings: MarketplaceRating[] }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {ratings.map(({ _key, name, rating, createdAt }) => (
+        <li key={_key} className="rounded-xl border border-white/10 bg-[#171915] p-4">
+          <p className="break-words font-medium text-zinc-100">{name}</p>
+          <div className="mt-2 flex gap-1 text-[var(--store-accent)]" role="img" aria-label={`${rating} out of 5 stars`}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star key={star} size={17} fill={star <= rating ? "currentColor" : "none"} aria-hidden="true" />
+            ))}
+          </div>
+          {createdAt && Number.isFinite(Date.parse(createdAt)) && (
+            <time dateTime={createdAt} className="mt-2 block text-sm text-zinc-300">
+              {ratingDate.format(new Date(createdAt))}
+            </time>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export async function MarketplaceRatingSummary({ reviews }: MarketplaceReviewsProps) {
+  const sellerRating = (await reviews)?.sellerRating;
+  if (!sellerRating) return null;
+
+  return (
+    <div className="mt-2">
+      <a href={`#${ratingsSectionId}`} className="editorial-link max-w-full">
+        <Star size={16} fill="currentColor" className="shrink-0" aria-hidden="true" />
+        <span>
+          {starValue.format(sellerRating.value)} out of 5 on Facebook Marketplace
+          {!!sellerRating.count && (
+            <span className="font-normal text-zinc-300">
+              {" · "}{ratingCount.format(sellerRating.count)} {sellerRating.count === 1 ? "rating" : "ratings"}
+            </span>
+          )}
+        </span>
+      </a>
+    </div>
+  );
+}
+
+export default async function MarketplaceReviews({ reviews }: MarketplaceReviewsProps) {
+  const snapshot = await reviews;
   if (!snapshot || (!snapshot.ratings.length && !snapshot.sellerRating)) return null;
 
   const { sellerRating } = snapshot;
+  const sortedRatings = [...snapshot.ratings].sort(
+    (first, second) => ratingTimestamp(second.createdAt) - ratingTimestamp(first.createdAt),
+  );
+  const firstRatings = sortedRatings.slice(0, initialRatingCount);
+  const moreRatings = sortedRatings.slice(initialRatingCount);
 
   return (
-    <section className="editorial-shell about-shell py-12 sm:py-16" aria-labelledby="marketplace-reviews-title">
+    <section
+      id={ratingsSectionId}
+      tabIndex={-1}
+      className="editorial-shell about-shell scroll-mt-8 py-12 sm:py-16"
+      aria-labelledby="marketplace-reviews-title"
+    >
       <h2 id="marketplace-reviews-title" className="editorial-heading text-center">
         Facebook Marketplace ratings
       </h2>
       {sellerRating && (
-        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-zinc-300 sm:text-base">
-          <Star size={20} fill="currentColor" className="text-[var(--store-accent)]" aria-hidden="true" />
-          <strong className="text-lg text-zinc-100">{starValue.format(sellerRating.value)} out of 5</strong>
-          <span>
-            {sellerRating.count
-              ? `from ${ratingCount.format(sellerRating.count)} seller ${sellerRating.count === 1 ? "rating" : "ratings"}`
-              : "overall seller rating"}
+        <p className="mt-5 flex flex-col items-center gap-2 text-center text-sm text-zinc-300 sm:text-base">
+          <span className="flex flex-wrap items-baseline justify-center gap-x-2">
+            <Star size={26} fill="currentColor" className="self-center text-[var(--store-accent)]" aria-hidden="true" />
+            <strong className="text-4xl leading-none tracking-tight text-zinc-100 sm:text-5xl">
+              {starValue.format(sellerRating.value)}
+            </strong>
+            <span>out of 5</span>
           </span>
+          {!!sellerRating.count && (
+            <span>From {ratingCount.format(sellerRating.count)} seller {sellerRating.count === 1 ? "rating" : "ratings"}</span>
+          )}
         </p>
       )}
-      {snapshot.ratings.length > 0 && (
-        <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {snapshot.ratings.map(({ _key, name, rating, createdAt }) => (
-            <li key={_key} className="rounded-xl border border-white/10 bg-[#171915] p-4">
-              <p className="break-words font-medium text-zinc-100">{name}</p>
-              <div className="mt-2 flex gap-1 text-[var(--store-accent)]" role="img" aria-label={`${rating} out of 5 stars`}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <Star key={star} size={17} fill={star <= rating ? "currentColor" : "none"} aria-hidden="true" />
-                ))}
+      {firstRatings.length > 0 && (
+        <div className="mt-8">
+          <RatingGrid ratings={firstRatings} />
+          {moreRatings.length > 0 && (
+            <details className="group mt-3 text-center">
+              <summary className="editorial-link cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                <span className="group-open:hidden">Show more ratings</span>
+                <span className="hidden group-open:inline">Show fewer ratings</span>
+                <ChevronDown size={17} className="group-open:rotate-180" aria-hidden="true" />
+              </summary>
+              <div className="mt-3 text-left">
+                <RatingGrid ratings={moreRatings} />
               </div>
-              {createdAt && Number.isFinite(Date.parse(createdAt)) && (
-                <time dateTime={createdAt} className="mt-2 block text-sm text-zinc-300">
-                  {ratingDate.format(new Date(createdAt))}
-                </time>
-              )}
-            </li>
-          ))}
-        </ul>
+            </details>
+          )}
+        </div>
       )}
       {snapshot.profileUrl && (
         <div className="mt-6 text-center">
           <a href={snapshot.profileUrl} className="editorial-link">
-            View on Facebook Marketplace <ArrowUpRight size={17} aria-hidden="true" />
+            View seller profile on Facebook Marketplace <ArrowUpRight size={17} className="shrink-0" aria-hidden="true" />
           </a>
         </div>
       )}

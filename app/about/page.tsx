@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import sneakerPhoto from "@/images/sneakers.png";
 import founderPhoto from "@/images/About_us_Photo.jpg";
+import { getMarketplaceReviews } from "@/sanity/lib/marketplaceReviews";
 import ProcessStory from "./ProcessStory";
-import MarketplaceReviews from "./MarketplaceReviews";
+import MarketplaceReviews, { MarketplaceRatingSummary } from "./MarketplaceReviews";
 import { desktopFrames, desktopWidth, mobileFrames, motionAllowed } from "./handoffMedia";
 
 export const metadata: Metadata = {
@@ -14,6 +16,8 @@ export const metadata: Metadata = {
 };
 
 export default function AboutPage() {
+  const reviews = getMarketplaceReviews();
+
   return (
     <div className="editorial-page pt-5 sm:pt-8">
       <link rel="preload" as="image" href={desktopFrames.sheets[0]} media={`${motionAllowed} and ${desktopWidth}`} />
@@ -42,6 +46,9 @@ export default function AboutPage() {
             <a href="#how-we-work" className="banner-jump-link editorial-link mt-4">
               See how we work <ArrowDown size={17} aria-hidden="true" />
             </a>
+            <Suspense fallback={null}>
+              <MarketplaceRatingSummary reviews={reviews} />
+            </Suspense>
           </div>
         </div>
       </section>
@@ -74,7 +81,9 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <MarketplaceReviews />
+      <Suspense fallback={null}>
+        <MarketplaceReviews reviews={reviews} />
+      </Suspense>
 
       <section className="editorial-shell py-16 text-center sm:py-24" aria-labelledby="about-shop-title">
         <h2 id="about-shop-title" className="editorial-heading">Find your next pair.</h2>
