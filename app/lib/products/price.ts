@@ -7,5 +7,5 @@ const priceFormatter = new Intl.NumberFormat("en-CA", {
 });
 
 export function formatProductPrice(price: number) {
-    return `${priceFormatter.format(price)} ${storeCurrency}`;
+    return priceFormatter.format(price);
 }

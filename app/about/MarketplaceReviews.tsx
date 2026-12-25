@@ -38,16 +38,19 @@ function RatingGrid({ ratings }: { ratings: MarketplaceRating[] }) {
   );
 }
 
-export async function MarketplaceRatingSummary({ reviews }: MarketplaceReviewsProps) {
+export async function MarketplaceRatingSummary({ reviews, compact = false }: MarketplaceReviewsProps & { compact?: boolean }) {
   const sellerRating = (await reviews)?.sellerRating;
   if (!sellerRating) return null;
 
   return (
-    <div className="mt-2">
-      <a href={`#${ratingsSectionId}`} className="editorial-link max-w-full">
-        <Star size={16} fill="currentColor" className="shrink-0" aria-hidden="true" />
+    <div className={compact ? undefined : "mt-2"}>
+      <a
+        href={`${compact ? "/about" : ""}#${ratingsSectionId}`}
+        className={compact ? "inline-flex min-h-8 max-w-full items-center gap-2 text-sm font-medium text-zinc-300 underline-offset-4 hover:text-white hover:underline" : "editorial-link max-w-full"}
+      >
+        <Star size={16} fill="currentColor" className="shrink-0 text-[var(--store-accent)]" aria-hidden="true" />
         <span>
-          {starValue.format(sellerRating.value)} out of 5 on Facebook Marketplace
+          {starValue.format(sellerRating.value)}{compact ? "/5 on Facebook Marketplace" : " out of 5 on Facebook Marketplace"}
           {!!sellerRating.count && (
             <span className="font-normal text-zinc-300">
               {" · "}{ratingCount.format(sellerRating.count)} {sellerRating.count === 1 ? "rating" : "ratings"}

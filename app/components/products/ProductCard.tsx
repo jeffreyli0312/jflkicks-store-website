@@ -1,4 +1,4 @@
-import { ArrowUpRight, ImageIcon } from "lucide-react";
+import { ImageIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatProductPrice } from "../../lib/products/price";
@@ -9,10 +9,7 @@ export default function ProductCard({ product, imageUrl }: {
     imageUrl: string | null;
 }) {
     const base = product._type === "product" ? "/product" : `/${product._type}`;
-    const details = [
-        product.size != null && product.size !== "" ? `Size ${product.size}` : "",
-        product.condition,
-    ].filter(Boolean).join(" · ");
+    const hasSize = product.size != null && product.size !== "";
 
     return (
         <li className="min-w-0">
@@ -44,11 +41,13 @@ export default function ProductCard({ product, imageUrl }: {
                 <div className="flex flex-1 flex-col gap-2 px-3 py-3.5 sm:px-4 sm:py-4">
                     {product.brand && <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400">{product.brand}</p>}
                     <h3 className="break-words text-sm font-semibold leading-snug text-zinc-50 sm:text-base">{product.title}</h3>
-                    {details && <p className="break-words text-xs text-zinc-400 sm:text-sm">{details}</p>}
-                    <div className="mt-auto flex min-h-5 items-center justify-between gap-2 pt-1">
-                        {product.price != null && <p className="text-sm font-bold tabular-nums text-zinc-50 sm:text-base">{formatProductPrice(product.price)}</p>}
-                        <ArrowUpRight size={16} aria-hidden="true" className="ml-auto shrink-0 text-zinc-400 transition-colors group-hover:text-[var(--store-accent)] group-focus-visible:text-[var(--store-accent)]" />
-                    </div>
+                    {product.condition && <p className="break-words text-xs text-zinc-400 sm:text-sm">{product.condition}</p>}
+                    {(product.price != null || hasSize) && (
+                        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-1">
+                            {product.price != null && <p className="text-sm font-bold tabular-nums text-zinc-50 sm:text-base">{formatProductPrice(product.price)}</p>}
+                            {hasSize && <p className="break-words text-xs font-medium text-zinc-300 sm:text-sm">Size {product.size}</p>}
+                        </div>
+                    )}
                 </div>
             </Link>
         </li>

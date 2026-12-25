@@ -1,23 +1,39 @@
 import Link from "next/link";
+import { Suspense } from "react";
+import { Instagram } from "lucide-react";
+import { MarketplaceRatingSummary } from "@/app/about/MarketplaceReviews";
+import { getMarketplaceReviews } from "@/sanity/lib/marketplaceReviews";
 
-export default function ProductPurchase({ sold }: { sold?: boolean }) {
-    if (sold) {
-        return (
-            <div className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black/40 bg-transparent px-6 py-4 text-base font-semibold text-black/50 sm:text-lg dark:border-white/40 dark:text-white/50">
-                Sold
-            </div>
-        );
-    }
+export default function ProductPurchase({ sold, sneakers = false }: { sold?: boolean; sneakers?: boolean }) {
+    const inquiryLabel = sneakers ? "Ask about this pair" : "Ask about this item";
 
     return (
-        <div className="space-y-3">
-            <Link
-                href="https://instagram.com/jflkicks"
-                className="inline-flex w-full items-center justify-center rounded-xl border-2 border-black bg-transparent px-6 py-4 text-base font-semibold text-black transition-colors hover:bg-black hover:text-white active:scale-[0.98] sm:text-lg dark:border-white dark:text-white dark:hover:bg-white dark:hover:text-black"
-            >
-                Message us on Instagram
-            </Link>
-            <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">GTA pickup · Tracked shipping</p>
+        <div>
+            {sold ? (
+                <p className="rounded-full border border-white/20 px-5 py-3 text-center font-semibold text-zinc-400">Sold</p>
+            ) : (
+                <>
+                    <a
+                        href="https://instagram.com/jflkicks"
+                        aria-label={`${inquiryLabel} on Instagram`}
+                        className="editorial-button w-full motion-safe:active:scale-[0.98]"
+                    >
+                        <Instagram size={18} aria-hidden="true" />
+                        {inquiryLabel}
+                    </a>
+                    <p className="mt-2.5 text-center text-sm text-zinc-300">GTA pickup · Tracked shipping</p>
+                </>
+            )}
+            <div className="mt-4 space-y-1 border-t border-white/10 pt-3">
+                {!sold && (
+                    <Suspense fallback={null}>
+                        <MarketplaceRatingSummary reviews={getMarketplaceReviews()} compact />
+                    </Suspense>
+                )}
+                <Link href="/about#how-we-work" className="inline-flex min-h-8 items-center text-sm font-medium text-zinc-300 underline decoration-white/30 underline-offset-4 hover:text-white">
+                    How we check authenticity
+                </Link>
+            </div>
         </div>
     );
 }

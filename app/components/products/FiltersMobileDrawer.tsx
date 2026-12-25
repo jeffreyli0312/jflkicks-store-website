@@ -2,6 +2,7 @@
 "use client";
 
 import { X } from "lucide-react";
+import { useRef } from "react";
 import type { Dispatch, Ref, SetStateAction } from "react";
 import MobileSection from "./MobileSection";
 
@@ -16,13 +17,6 @@ type Props = {
     brandOptions: (string | number)[];
     conditionOptions: (string | number)[];
     sizeOptions: (string | number)[];
-
-    // ✅ NEW
-    statusOptions: (string | number)[];
-    mStatuses: (string | number)[];
-    setMStatuses: (v: (string | number)[]) => void;
-    secStatus: boolean;
-    setSecStatus: Dispatch<SetStateAction<boolean>>;
 
     mBrands: (string | number)[];
     setMBrands: (v: (string | number)[]) => void;
@@ -67,13 +61,6 @@ export default function FiltersMobileDrawer({
     conditionOptions,
     sizeOptions,
 
-    // ✅ NEW
-    statusOptions,
-    mStatuses,
-    setMStatuses,
-    secStatus,
-    setSecStatus,
-
     mBrands,
     setMBrands,
     mConditions,
@@ -97,6 +84,8 @@ export default function FiltersMobileDrawer({
     secSort,
     setSecSort,
 }: Props) {
+    const scrollArea = useRef<HTMLDivElement>(null);
+
     function toggleDraft(
         list: (string | number)[],
         setList: (v: (string | number)[]) => void,
@@ -112,6 +101,7 @@ export default function FiltersMobileDrawer({
             aria-labelledby="store-mobile-filter-title"
             className="store-drawer store-filter-sheet"
             onClick={(event) => { if (event.target === event.currentTarget) closeMobileDrawerDiscard(); }}
+            onClose={() => { if (scrollArea.current) scrollArea.current.scrollTop = 0; }}
         >
             <div className="flex h-full flex-col">
                 {/* Header */}
@@ -142,7 +132,35 @@ export default function FiltersMobileDrawer({
                 </div>
 
                 {/* Scroll area */}
-                <div className="flex-1 min-h-0 overflow-y-auto px-4">
+                <div ref={scrollArea} className="flex-1 min-h-0 overflow-y-auto px-4">
+                    <MobileSection
+                        title="Size"
+                        open={secSize}
+                        onToggle={() => setSecSize((s: boolean) => !s)}
+                    >
+                        <div className="max-h-64 overflow-y-auto pr-1">
+                            {sizeOptions.map((opt) => {
+                                const checked = mSizes.includes(opt);
+                                return (
+                                    <label
+                                        key={String(opt)}
+                                        className="flex items-center gap-3 py-2 rounded-md transition-colors duration-150 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            onChange={() => toggleDraft(mSizes, setMSizes, opt)}
+                                            className="h-4 w-4"
+                                        />
+                                        <span className="text-sm text-black dark:text-zinc-50">
+                                            {String(opt)}
+                                        </span>
+                                    </label>
+                                );
+                            })}
+                        </div>
+                    </MobileSection>
+
                     <MobileSection
                         title="Brand"
                         open={secBrand}
@@ -190,63 +208,6 @@ export default function FiltersMobileDrawer({
                                             onChange={() =>
                                                 toggleDraft(mConditions, setMConditions, opt)
                                             }
-                                            className="h-4 w-4"
-                                        />
-                                        <span className="text-sm text-black dark:text-zinc-50">
-                                            {String(opt)}
-                                        </span>
-                                    </label>
-                                );
-                            })}
-                        </div>
-                    </MobileSection>
-
-                    <MobileSection
-                        title="Size"
-                        open={secSize}
-                        onToggle={() => setSecSize((s: boolean) => !s)}
-                    >
-                        <div className="max-h-64 overflow-y-auto pr-1">
-                            {sizeOptions.map((opt) => {
-                                const checked = mSizes.includes(opt);
-                                return (
-                                    <label
-                                        key={String(opt)}
-                                        className="flex items-center gap-3 py-2 rounded-md transition-colors duration-150 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={checked}
-                                            onChange={() => toggleDraft(mSizes, setMSizes, opt)}
-                                            className="h-4 w-4"
-                                        />
-                                        <span className="text-sm text-black dark:text-zinc-50">
-                                            {String(opt)}
-                                        </span>
-                                    </label>
-                                );
-                            })}
-                        </div>
-                    </MobileSection>
-
-                    {/* ✅ NEW: Status */}
-                    <MobileSection
-                        title="Status"
-                        open={secStatus}
-                        onToggle={() => setSecStatus((s: boolean) => !s)}
-                    >
-                        <div className="max-h-64 overflow-y-auto pr-1">
-                            {statusOptions.map((opt) => {
-                                const checked = mStatuses.includes(opt);
-                                return (
-                                    <label
-                                        key={String(opt)}
-                                        className="flex items-center gap-3 py-2 rounded-md transition-colors duration-150 hover:bg-zinc-100 dark:hover:bg-zinc-900 cursor-pointer"
-                                    >
-                                        <input
-                                            type="checkbox"
-                                            checked={checked}
-                                            onChange={() => toggleDraft(mStatuses, setMStatuses, opt)}
                                             className="h-4 w-4"
                                         />
                                         <span className="text-sm text-black dark:text-zinc-50">

@@ -103,48 +103,19 @@ export default async function ProductPage({ params }: Props) {
                     )}
                   </div>
 
-                  {/* Description */}
                   {product.condition && (
                     <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
                       <span className="block text-sm font-semibold">Condition</span>
                       {product.condition}
                     </p>
                   )}
+                  <ProductPurchase sold={product.sold} sneakers />
+
                   {product.description && (
                     <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
                       {product.description}
                     </p>
                   )}
-
-                  {/* CTA */}
-                  <ProductPurchase sold={product.sold} />
-
-
-                  {/* Trust + Help block */}
-                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/50 dark:bg-zinc-950/40 p-5">
-                    <div className="space-y-3">
-                      <p className="text-sm sm:text-base font-semibold tracking-wide uppercase">
-                        100% Authentic
-                      </p>
-
-                      <p className="text-sm sm:text-base text-zinc-700 dark:text-zinc-300 leading-relaxed">
-                        Have any questions, offers, or need more pictures?
-                      </p>
-
-                      <p className="text-sm sm:text-base font-medium">
-                        Contact us on{" "}
-                        <a
-                          href="https://instagram.com/jflkicks"
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="underline underline-offset-4 hover:opacity-70 transition-opacity"
-                        >
-                          Instagram
-                        </a>
-                        .
-                      </p>
-                    </div>
-                  </div>
                 </div>
               </div>
               {/* END RIGHT */}

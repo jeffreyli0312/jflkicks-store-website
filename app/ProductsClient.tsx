@@ -27,7 +27,7 @@ const sanity = createClient({
 });
 
 const builder = imageUrlBuilder(sanity);
-const statusOptions = ["Available", "Sold"];
+const inventoryViews = ["Available", "Sold"] as const;
 const catalogHeroes = {
     "/": {
         image: collectionPhoto,
@@ -36,6 +36,7 @@ const catalogHeroes = {
         sizes: "(min-width: 1280px) 510px, (min-width: 768px) 42vw, 62vw",
         firstLine: "Find your",
         secondLine: "next pair.",
+        description: "Sneaker resale in the GTA. Local pickup and tracked shipping.",
         action: "Browse sneakers",
     },
     "/accessories": {
@@ -45,6 +46,7 @@ const catalogHeroes = {
         sizes: "(min-width: 1280px) 490px, (min-width: 640px) 44vw, 62vw",
         firstLine: "Finish",
         secondLine: "the fit.",
+        description: null,
         action: "Browse accessories",
     },
 };
@@ -60,8 +62,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const searchTerm = (searchParams.get("q") ?? "").trim();
     const hero = !searchTerm && (pathname === "/" || pathname === "/accessories") ? catalogHeroes[pathname] : null;
     const catalogTitle = pathname === "/clothing" ? "Clothing" : pathname === "/accessories" ? "Accessories" : "Sneakers";
-    const [statuses, setStatuses] = useState<(string | number)[]>([]);
-    const hasStatusFilter = statuses.length === 1;
+    const [inventoryView, setInventoryView] = useState<(typeof inventoryViews)[number]>("Available");
 
     // ✅ Determine which types this page should show by default
     const pageTypes = useMemo(() => {
@@ -117,7 +118,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     );
 
     const sizeOptions = useMemo(
-        () => uniqSorted(scopedProducts.map((p) => String(p.size))),
+        () => uniqSorted(scopedProducts.map((p) => String(p.size ?? ""))),
         [scopedProducts]
     );
 
@@ -239,7 +240,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
             }
 
 
-            if (hasStatusFilter && !statuses.includes(p.sold ? "Sold" : "Available")) return false;
+            if (Boolean(p.sold) !== (inventoryView === "Sold")) return false;
 
             if (brands.length && !brands.includes(p.brand ?? "")) return false;
             if (conditions.length && !conditions.includes(p.condition ?? "")) return false;
@@ -282,10 +283,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         // no search term -> normal sorting
         list = [...list].sort((a, b) => {
-            if (sort === "Newest" && !!a.sold !== !!b.sold) {
-                return Number(!!a.sold) - Number(!!b.sold);
-            }
-
             if (sort === "PriceLow") return (a.price ?? Infinity) - (b.price ?? Infinity);
             if (sort === "PriceHigh") return (b.price ?? -Infinity) - (a.price ?? -Infinity);
 
@@ -298,10 +295,9 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
         return list;
 
-    }, [scopedProducts, brands, conditions, sizes, statuses, hasStatusFilter, minPrice, maxPrice, sort, searchTerm, typeFilter]);
+    }, [scopedProducts, brands, conditions, sizes, inventoryView, minPrice, maxPrice, sort, searchTerm, typeFilter]);
 
     const hasAnyFilters =
-        hasStatusFilter ||
         brands.length ||
         conditions.length ||
         sizes.length ||
@@ -310,7 +306,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
 
     function clearAll() {
-        setStatuses([]);
         setBrands([]);
         setConditions([]);
         setSizes([]);
@@ -339,21 +334,16 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     const [secPrice, setSecPrice] = useState(false);
     const [secSort, setSecSort] = useState(false);
 
-    const [mStatuses, setMStatuses] = useState<(string | number)[]>([]);
-    const [secStatus, setSecStatus] = useState(false);
-
-    function openMobileDrawer(trigger: HTMLButtonElement) {
+    function openMobileDrawer(trigger: HTMLButtonElement, openSize = false) {
         setMBrands(brands);
         setMConditions(conditions);
         setMSizes(sizes);
         setMMinPrice(minPrice);
         setMMaxPrice(maxPrice);
         setMSort(sort);
-        setMStatuses(statuses);
-        setSecStatus(false);
         setSecBrand(false);
         setSecCond(false);
-        setSecSize(false);
+        setSecSize(openSize);
         setSecPrice(false);
         setSecSort(false);
         trigger.focus({ preventScroll: true });
@@ -371,7 +361,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         setMinPrice(mMinPrice);
         setMaxPrice(mMaxPrice);
         setSort(mSort);
-        setStatuses(mStatuses);
         closeMobileDrawerDiscard();
     }
 
@@ -382,19 +371,17 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         setMMinPrice("");
         setMMaxPrice("");
         setMSort("Newest");
-        setMStatuses([]);
     }
 
     const mobileAppliedCount = useMemo(() => {
         let count = 0;
-        if (hasStatusFilter) count += 1;
 
         count += brands.length;
         count += conditions.length;
         count += sizes.length;
         if (minPrice.trim() || maxPrice.trim()) count += 1;
         return count;
-    }, [brands, conditions, sizes, hasStatusFilter, minPrice, maxPrice]);
+    }, [brands, conditions, sizes, minPrice, maxPrice]);
 
     return (
         <div className="store-catalog bg-[#0b0b0b] text-zinc-50">
@@ -413,10 +400,15 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                             />
                             <div className="absolute inset-0 bg-gradient-to-r from-[#151712] via-[#151712]/45 to-transparent md:via-[#151712]/20" />
                         </div>
-                        <div className="max-w-xl px-5 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
-                            <h1 id="catalog-hero-title" className="text-[clamp(2.5rem,6vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
+                        <div className={`max-w-xl px-5 sm:px-10 sm:py-12 lg:px-12 lg:py-14 ${hero.description ? "py-5" : "py-9"}`}>
+                            <h1 id="catalog-hero-title" className="text-[clamp(2.25rem,7vw,5.5rem)] font-black leading-[0.95] tracking-[-0.065em]">
                                 {hero.firstLine} <span className="block">{hero.secondLine}</span>
                             </h1>
+                            {hero.description && (
+                                <p className="mt-2.5 max-w-44 text-sm leading-snug text-zinc-200 sm:mt-4 sm:max-w-sm sm:text-base">
+                                    {hero.description}
+                                </p>
+                            )}
                             <a
                                 href="#catalog"
                                 onClick={(event) => {
@@ -430,7 +422,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
                                     catalog.scrollIntoView({ behavior: reduceMotion ? "instant" : "smooth" });
                                 }}
-                                className="banner-jump-link group mt-6 inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5"
+                                className={`banner-jump-link group inline-flex min-h-11 items-center gap-2.5 rounded-full bg-[var(--store-accent)] px-4 py-2.5 text-sm font-bold text-[#151712] transition-[background-color,scale] duration-200 hover:bg-white motion-safe:active:scale-[0.96] sm:mt-8 sm:px-5 ${hero.description ? "mt-3.5" : "mt-6"}`}
                             >
                                 {hero.action}
                                 <ArrowDown
@@ -443,9 +435,9 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                     </section>
                 )}
 
-                <section id="catalog" tabIndex={-1} className={`banner-jump-target scroll-mt-5 ${hero ? "mt-8 sm:mt-12" : ""}`} aria-labelledby="catalog-title">
-                    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
-                        <div className="min-w-0">
+                <section id="catalog" tabIndex={-1} className={`banner-jump-target scroll-mt-5 ${hero ? "mt-5 sm:mt-10" : ""}`} aria-labelledby="catalog-title">
+                    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:mb-5">
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 md:block">
                             {hero ? (
                                 <h2 id="catalog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">{catalogTitle}</h2>
                             ) : (
@@ -457,16 +449,44 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                 {filteredAndSorted.length} {filteredAndSorted.length === 1 ? "item" : "items"}
                             </p>
                         </div>
-                        <button
-                            type="button"
-                            onClick={(event) => openMobileDrawer(event.currentTarget)}
-                            aria-haspopup="dialog"
-                            aria-controls="store-mobile-filters"
-                            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/15 px-4 text-sm font-semibold transition-colors hover:bg-white/10 md:hidden"
-                        >
-                            <SlidersHorizontal size={17} aria-hidden="true" />
-                            Filters{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
-                        </button>
+                        <div className="flex w-full flex-wrap items-center justify-between gap-2 md:w-auto">
+                            <div role="group" aria-label="Inventory" className="inline-flex rounded-full border border-white/15 bg-white/5 p-0.5">
+                                {inventoryViews.map((view) => (
+                                    <button
+                                        key={view}
+                                        type="button"
+                                        aria-pressed={inventoryView === view}
+                                        onClick={() => setInventoryView(view)}
+                                        className="min-h-10 rounded-full px-2.5 text-sm font-semibold text-zinc-300 transition-colors hover:text-white aria-pressed:bg-[var(--store-accent)] aria-pressed:text-black sm:px-4"
+                                    >
+                                        {view}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="flex gap-2 md:hidden">
+                                {sizeOptions.length > 0 && (
+                                    <button
+                                        type="button"
+                                        onClick={(event) => openMobileDrawer(event.currentTarget, true)}
+                                        aria-haspopup="dialog"
+                                        aria-controls="store-mobile-filters"
+                                        className="min-h-11 rounded-full border border-white/15 px-2.5 text-sm font-semibold transition-colors hover:bg-white/10 sm:px-4"
+                                    >
+                                        Size
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={(event) => openMobileDrawer(event.currentTarget)}
+                                    aria-haspopup="dialog"
+                                    aria-controls="store-mobile-filters"
+                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-2.5 text-sm font-semibold transition-colors hover:bg-white/10 sm:px-4"
+                                >
+                                    <SlidersHorizontal size={16} aria-hidden="true" />
+                                    Filters{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
+                                </button>
+                            </div>
+                        </div>
                     </div>
 
                     <FiltersDesktop
@@ -485,10 +505,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                         setMaxPrice={setMaxPrice}
                         sort={sort}
                         setSort={setSort}
-                        statusOptions={statusOptions}
-                        statuses={statuses}
-                        setStatuses={setStatuses}
-                        hasStatusFilter={hasStatusFilter}
                     />
 
                     {/* Applied filters chips */}
@@ -515,7 +531,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                             {sizes.map((s) => (
                                 <Chip
                                     key={`size-${String(s)}`}
-                                    text={String(s)}
+                                    text={`Size ${s}`}
                                     onRemove={() => setSizes(sizes.filter((x) => x !== s))}
                                 />
                             ))}
@@ -529,18 +545,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                     }}
                                 />
                             )}
-
-                            {hasStatusFilter &&
-                                statuses.map((s) => (
-                                    <Chip
-                                        key={`status-${String(s)}`}
-                                        text={`Status: ${String(s)}`}
-                                        onRemove={() => {
-                                            setStatuses(statuses.filter((x) => x !== s));
-                                        }}
-                                    />
-                                ))}
-
 
                             <button
                                 type="button"
@@ -583,7 +587,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
                     {filteredAndSorted.length === 0 ? (
                         <div className="rounded-2xl border border-white/10 bg-white/[0.035] px-5 py-10 text-center">
-                            <h2 className="text-lg font-semibold">No items found</h2>
+                            <h2 className="text-lg font-semibold">{searchTerm || hasAnyFilters ? "No items found" : `No ${inventoryView.toLowerCase()} items`}</h2>
                             {(searchTerm || hasAnyFilters) && (
                                 <p className="mt-2 text-sm text-zinc-400">
                                     {searchTerm ? "Try another search or adjust your filters." : "Adjust your filters to see more items."}
@@ -640,11 +644,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                 setSecPrice={setSecPrice}
                 secSort={secSort}
                 setSecSort={setSecSort}
-                statusOptions={statusOptions}
-                mStatuses={mStatuses}
-                setMStatuses={setMStatuses}
-                secStatus={secStatus}
-                setSecStatus={setSecStatus}
             />
         </div>
     );

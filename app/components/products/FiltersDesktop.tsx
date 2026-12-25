@@ -20,10 +20,6 @@ export default function FiltersDesktop({
     setMaxPrice,
     sort,
     setSort,
-    statusOptions,
-    statuses,
-    setStatuses,
-    hasStatusFilter,
 }: {
     brandOptions: (string | number)[];
     conditionOptions: (string | number)[];
@@ -40,10 +36,6 @@ export default function FiltersDesktop({
     setMaxPrice: (v: string) => void;
     sort: "Newest" | "Oldest" | "PriceLow" | "PriceHigh";
     setSort: (v: "Newest" | "Oldest" | "PriceLow" | "PriceHigh") => void;
-    statusOptions: (string | number)[];
-    statuses: (string | number)[];
-    setStatuses: (v: (string | number)[]) => void;
-    hasStatusFilter: boolean;
 }) {
     return (
         <div className="mb-5 hidden flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-white/10 bg-[#151515] px-4 py-2 md:flex lg:gap-x-8">
@@ -65,14 +57,6 @@ export default function FiltersDesktop({
                 value={sizes}
                 onChange={setSizes}
             />
-            <MultiSelect
-                label="Status"
-                options={statusOptions}
-                value={statuses}
-                onChange={setStatuses}
-                isDefaultApplied={!hasStatusFilter}
-            />
-
             <PriceDropdown
                 minPrice={minPrice}
                 maxPrice={maxPrice}
