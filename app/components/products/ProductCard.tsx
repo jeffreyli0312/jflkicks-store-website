@@ -10,14 +10,28 @@ export default function ProductCard({ product, imageUrl }: {
 }) {
     const base = product._type === "product" ? "/product" : `/${product._type}`;
     const hasSize = product.size != null && product.size !== "";
+    const id = `listing-${product._id}`;
 
     return (
-        <li className="min-w-0">
+        <li id={id} className="min-w-0">
             <Link
                 href={`${base}/${product.slug.current}`}
-                className="group flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[#151515] transition-colors hover:border-white/25 hover:bg-[#1b1b1b] sm:rounded-2xl"
+                onNavigate={() => {
+                    const card = document.getElementById(id);
+                    if (!card) return;
+                    window.history.replaceState({
+                        ...window.history.state,
+                        catalogPosition: {
+                            url: window.location.href,
+                            id,
+                            offset: card.getBoundingClientRect().top,
+                            scrollY: window.scrollY,
+                        },
+                    }, "");
+                }}
+                className="group flex h-full flex-col overflow-hidden rounded-xl border border-white/10 bg-[var(--studio-surface)] transition-colors hover:border-white/25 hover:bg-[#1b1b1b] sm:rounded-2xl"
             >
-                <div className="relative aspect-square overflow-hidden bg-[#202020]">
+                <div className="relative aspect-square overflow-hidden bg-[var(--studio-image)]">
                     {imageUrl ? (
                         <Image
                             src={imageUrl}
@@ -27,7 +41,7 @@ export default function ProductCard({ product, imageUrl }: {
                             className="object-cover motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out motion-safe:group-hover:scale-[1.035]"
                         />
                     ) : (
-                        <div className="grid h-full place-items-center text-zinc-500">
+                        <div className="grid h-full place-items-center text-[var(--studio-muted)]">
                             <ImageIcon size={28} strokeWidth={1.5} aria-label="No product photo" />
                         </div>
                     )}
@@ -38,14 +52,14 @@ export default function ProductCard({ product, imageUrl }: {
                     )}
                 </div>
 
-                <div className="flex flex-1 flex-col gap-2 px-3 py-3.5 sm:px-4 sm:py-4">
-                    {product.brand && <p className="text-[0.6875rem] font-semibold uppercase tracking-wider text-zinc-400">{product.brand}</p>}
-                    <h3 className="break-words text-sm font-semibold leading-snug text-zinc-50 sm:text-base">{product.title}</h3>
-                    {product.condition && <p className="break-words text-xs text-zinc-400 sm:text-sm">{product.condition}</p>}
+                <div className="flex flex-1 flex-col gap-1 px-3 py-3 sm:px-4 sm:py-4">
+                    {product.brand && <p className="text-[0.6875rem] font-semibold uppercase tracking-[0.1em] text-[var(--studio-muted)]">{product.brand}</p>}
+                    <h3 className="break-words text-sm font-semibold leading-snug sm:text-base">{product.title}</h3>
+                    {product.condition && <p className="break-words text-xs text-[var(--studio-muted)] sm:text-sm">{product.condition}</p>}
                     {(product.price != null || hasSize) && (
-                        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 pt-1">
-                            {product.price != null && <p className="text-sm font-bold tabular-nums text-zinc-50 sm:text-base">{formatProductPrice(product.price)}</p>}
-                            {hasSize && <p className="break-words text-xs font-medium text-zinc-300 sm:text-sm">Size {product.size}</p>}
+                        <div className="mt-auto flex flex-wrap items-baseline gap-x-3 gap-y-1 pt-1">
+                            {product.price != null && <p className="text-sm font-semibold tabular-nums sm:text-base">{formatProductPrice(product.price)}</p>}
+                            {hasSize && <p className="break-words text-xs font-medium text-[var(--studio-muted)] sm:text-sm">Size {product.size}</p>}
                         </div>
                     )}
                 </div>

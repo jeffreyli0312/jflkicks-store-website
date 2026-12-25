@@ -41,7 +41,8 @@ export default function Banner() {
   }
 
   function applySearch(query: string) {
-    const next = new URLSearchParams(params.toString());
+    const next = new URLSearchParams(pathname === "/" ? params.toString() : "");
+    next.delete("category");
     if (query) next.set("q", query);
     else next.delete("q");
 

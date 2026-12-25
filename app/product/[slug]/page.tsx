@@ -1,8 +1,6 @@
 import { createClient } from "@sanity/client";
-import ProductCarousel from "./ProductCarousel";
 import type { Metadata } from "next";
-import ProductPurchase from "@/app/components/products/ProductPurchase";
-import { formatProductPrice } from "@/app/lib/products/price";
+import ProductDetails from "@/app/components/products/ProductDetails";
 
 const sanity = createClient({
   projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
@@ -60,69 +58,5 @@ export default async function ProductPage({ params }: Props) {
 
   if (!product) return <div className="p-8">Product not found</div>;
 
-  return (
-    <div className="min-h-screen bg-zinc-50 dark:bg-black px-4 py-8 sm:px-6 sm:py-12">
-      <div className="mx-auto w-full max-w-7xl">
-        <div className="rounded-2xl bg-white dark:bg-black border border-zinc-200/70 dark:border-zinc-800 shadow-sm">
-          <div className="p-4 sm:p-6 lg:p-10">
-            <div className="grid gap-10 lg:grid-cols-2 lg:items-start">
-              {/* LEFT — Carousel */}
-              <div className="lg:sticky lg:top-24">
-                <div className="mx-auto w-full max-w-2xl">
-                  {Array.isArray(product.images) && product.images.length > 0 && (
-                    <ProductCarousel images={product.images} title={product.title} />
-                  )}
-                </div>
-              </div>
-
-              {/* RIGHT — Details */}
-              <div className="text-black dark:text-zinc-50">
-                <div className="space-y-6">
-                  {/* Title + Price */}
-                  <div className="space-y-3">
-                    <h1 className="text-3xl sm:text-4xl lg:text-5xl font-semibold leading-tight tracking-tight">
-                      {product.title}
-                    </h1>
-
-                    {typeof product.price === "number" && (
-                      <p className="text-xl sm:text-2xl font-semibold">
-                        {formatProductPrice(product.price)}
-                      </p>
-                    )}
-
-                    {/* Size chip */}
-                    {product.size && (
-                      <div className="flex items-center gap-3">
-                        <span className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400">
-                          Size
-                        </span>
-                        <span className="inline-flex items-center justify-center rounded-full border border-zinc-300/80 dark:border-zinc-700 px-4 py-2 text-sm sm:text-base font-semibold">
-                          {product.size}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {product.condition && (
-                    <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
-                      <span className="block text-sm font-semibold">Condition</span>
-                      {product.condition}
-                    </p>
-                  )}
-                  <ProductPurchase sold={product.sold} sneakers />
-
-                  {product.description && (
-                    <p className="text-zinc-700 dark:text-zinc-300 text-base sm:text-lg leading-relaxed max-w-prose">
-                      {product.description}
-                    </p>
-                  )}
-                </div>
-              </div>
-              {/* END RIGHT */}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  return <ProductDetails listing={product} category="sneakers" />;
 }

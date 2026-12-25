@@ -16,8 +16,7 @@ export default function FiltersDesktop({
     setSizes,
     minPrice,
     maxPrice,
-    setMinPrice,
-    setMaxPrice,
+    setPriceRange,
     sort,
     setSort,
 }: {
@@ -32,13 +31,12 @@ export default function FiltersDesktop({
     setSizes: (v: (string | number)[]) => void;
     minPrice: string;
     maxPrice: string;
-    setMinPrice: (v: string) => void;
-    setMaxPrice: (v: string) => void;
+    setPriceRange: (min: string, max: string) => void;
     sort: "Newest" | "Oldest" | "PriceLow" | "PriceHigh";
     setSort: (v: "Newest" | "Oldest" | "PriceLow" | "PriceHigh") => void;
 }) {
     return (
-        <div className="mb-5 hidden flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-white/10 bg-[#151515] px-4 py-2 md:flex lg:gap-x-8">
+        <div className="hidden flex-1 items-center gap-3 lg:flex xl:gap-4">
             <MultiSelect
                 label="Brand"
                 options={brandOptions}
@@ -60,15 +58,14 @@ export default function FiltersDesktop({
             <PriceDropdown
                 minPrice={minPrice}
                 maxPrice={maxPrice}
-                setMinPrice={setMinPrice}
-                setMaxPrice={setMaxPrice}
+                setPriceRange={setPriceRange}
             />
 
             <select
                 aria-label="Sort products"
                 value={sort}
                 onChange={(e) => setSort(e.target.value as typeof sort)}
-                className="ml-auto min-h-10 rounded-lg border border-white/15 bg-[#1b1b1b] px-3 py-2 text-sm text-zinc-50 [color-scheme:dark]"
+                className="studio-filter-button ml-auto min-h-11 bg-[var(--studio-surface)] px-3 py-2 text-sm"
             >
                 <option value="Newest">Sort: Newest to Oldest</option>
                 <option value="Oldest">Sort: Oldest to Newest</option>

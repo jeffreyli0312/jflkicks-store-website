@@ -7,6 +7,7 @@
   --background: #ffffff;
   --foreground: #171717;
   --store-accent: #dcf68e;
+  --studio-paper: #0b0b0b;
 }
 
 /* ✅ When <html class="dark">, switch your CSS variables */
@@ -25,6 +26,45 @@ body {
 :where(a, button, input, select, summary):focus-visible {
   outline: 2px solid var(--store-accent);
   outline-offset: 3px;
+}
+
+main:has(> .studio-page) {
+  background: var(--studio-paper);
+}
+
+main:has(> .studio-detail) {
+  background: #000;
+}
+
+.studio-page {
+  --studio-surface: #151515;
+  --studio-ink: #fafafa;
+  --studio-muted: #a1a1aa;
+  --studio-line: #303030;
+  --studio-image: #202020;
+  background: var(--studio-paper);
+  color: var(--studio-ink);
+  color-scheme: dark;
+  accent-color: var(--store-accent);
+}
+
+.studio-detail {
+  --studio-paper: #000;
+  --studio-image: #18181b;
+}
+
+.studio-toolbar {
+  background: var(--studio-paper);
+}
+
+.studio-filter-button {
+  border: 1px solid var(--studio-line);
+  border-radius: 9999px;
+  color: var(--studio-ink);
+}
+
+.studio-filter-button:hover {
+  background: var(--studio-image);
 }
 
 :where(.banner-jump-link, .banner-jump-target) {
@@ -67,6 +107,12 @@ body:has(.store-drawer[open]) {
   overflow: hidden;
 }
 
+.studio-page .store-filter-sheet {
+  border-color: var(--studio-line);
+  background: var(--studio-surface);
+  color: var(--studio-ink);
+}
+
 @keyframes store-drawer-enter {
   from { transform: translateX(100%); }
 }
@@ -101,14 +147,6 @@ body:has(.store-drawer[open]) {
 
   .store-enter {
     animation: store-rise 360ms cubic-bezier(0.2, 0.65, 0.35, 1) both;
-  }
-
-  .store-grid > :nth-child(-n + 8) {
-    animation: store-rise 300ms cubic-bezier(0.2, 0.65, 0.35, 1) both;
-  }
-
-  .store-grid > :nth-child(-n + 8):nth-child(even) {
-    animation-delay: 40ms;
   }
 
 }

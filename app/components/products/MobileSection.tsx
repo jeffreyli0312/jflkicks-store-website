@@ -15,20 +15,20 @@ export default function MobileSection({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-b border-zinc-200 dark:border-zinc-800">
+    <div className="border-b border-[var(--studio-line)]">
       <button
         type="button"
         aria-expanded={open}
         onClick={onToggle}
         className="w-full flex items-center justify-between py-4 text-left"
       >
-        <span className="text-sm font-semibold text-black dark:text-zinc-50">
+        <span className="text-sm font-semibold text-zinc-50">
           {title}
         </span>
         {open ? (
-          <ChevronUp className="h-4 w-4 text-zinc-500" />
+          <ChevronUp className="h-4 w-4 text-zinc-400" />
         ) : (
-          <ChevronDown className="h-4 w-4 text-zinc-500" />
+          <ChevronDown className="h-4 w-4 text-zinc-400" />
         )}
       </button>
 

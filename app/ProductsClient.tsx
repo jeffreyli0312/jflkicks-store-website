@@ -1,13 +1,12 @@
 // app/products/ProductsClient.tsx
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createClient } from "@sanity/client";
-import imageUrlBuilder from "@sanity/image-url";
-import { ArrowDown, SlidersHorizontal } from "lucide-react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ArrowDown, Search, SlidersHorizontal } from "lucide-react";
 import Image from "next/image";
 import collectionPhoto from "@/images/About_us_Collection.jpeg";
 import chainPhoto from "@/images/chain.jpg";
+import { urlFor } from "@/sanity/lib/image";
 
 import type { Product } from "../app/lib/products/types";
 import { uniqSorted } from "../app/lib/products/filterUtils";
@@ -17,17 +16,16 @@ import ProductCard from "../app/components/products/ProductCard";
 import FiltersDesktop from "../app/components/products/FiltersDesktop";
 import FiltersMobileDrawer from "../app/components/products/FiltersMobileDrawer";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
-const sanity = createClient({
-    projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID!,
-    dataset: process.env.NEXT_PUBLIC_SANITY_DATASET!,
-    apiVersion: "2024-01-01",
-    useCdn: true,
-});
-
-const builder = imageUrlBuilder(sanity);
 const inventoryViews = ["Available", "Sold"] as const;
+const sortOptions = ["Newest", "Oldest", "PriceLow", "PriceHigh"] as const;
+const typeOptions = [
+    { label: "All", value: "all" },
+    { label: "Sneakers", value: "product" },
+    { label: "Clothing", value: "clothing" },
+    { label: "Accessories", value: "accessories" },
+] as const;
 const catalogHeroes = {
     "/": {
         image: collectionPhoto,
@@ -51,18 +49,146 @@ const catalogHeroes = {
     },
 };
 
-function urlFor(source: any) {
-    return builder.image(source);
+function updateCatalogParams(changes: Record<string, string | (string | number)[]>, action: "replaceState" | "pushState" = "replaceState") {
+    const url = new URL(window.location.href);
+    const previous = url.href;
+    for (const [key, value] of Object.entries(changes)) {
+        url.searchParams.delete(key);
+        if (typeof value === "string") {
+            if (value) url.searchParams.set(key, value);
+        } else {
+            for (const option of value) url.searchParams.append(key, String(option));
+        }
+    }
+    if (url.href !== previous) window.history[action](null, "", url);
 }
 
+function normalize(s: string) {
+    return s
+        .toLowerCase()
+        .replace(/['"]/g, "")
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+function tokenize(q: string) {
+    return normalize(q).split(" ").filter(Boolean);
+}
+
+// very small, safe fuzzy matcher (edit distance <= 1 for short words, <=2 for longer)
+function editDistance(a: string, b: string) {
+    const m = a.length;
+    const n = b.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(
+                dp[i - 1][j] + 1,      // delete
+                dp[i][j - 1] + 1,      // insert
+                dp[i - 1][j - 1] + cost // replace
+            );
+        }
+    }
+    return dp[m][n];
+}
+
+function fuzzyIncludesToken(hayTokens: string[], token: string) {
+    // exact match first
+    if (hayTokens.includes(token)) return true;
+
+    // avoid expensive fuzzy for tiny tokens
+    if (token.length <= 2) return false;
+
+    // threshold
+    const maxDist = token.length <= 4 ? 1 : 2;
+
+    for (const ht of hayTokens) {
+        if (Math.abs(ht.length - token.length) > maxDist) continue;
+        if (editDistance(ht, token) <= maxDist) return true;
+    }
+    return false;
+}
+
+function scoreProduct(p: Product, tokens: string[]) {
+    const title = normalize(p.title ?? "");
+    const brand = normalize(String(p.brand ?? ""));
+    const condition = normalize(String(p.condition ?? ""));
+    const size = normalize(String(p.size ?? ""));
+    const combined = normalize([p.title, p.brand, p.condition, p.size].filter(Boolean).join(" "));
+
+    const combinedTokens = combined.split(" ").filter(Boolean);
+
+    let score = 0;
+
+    // AND requirement: every token must match somewhere (exact or fuzzy)
+    for (const t of tokens) {
+        const ok =
+            combined.includes(t) || fuzzyIncludesToken(combinedTokens, t);
+
+        if (!ok) return { ok: false, score: 0 };
+    }
+
+    // scoring (relevance)
+    for (const t of tokens) {
+        // stronger signals
+        if (title.includes(t)) score += 50;
+        if (brand.includes(t)) score += 35;
+
+        // bonuses
+        if (title.startsWith(t)) score += 10;
+        if (brand.startsWith(t)) score += 6;
+
+        // weaker fields
+        if (condition.includes(t)) score += 8;
+        if (size.includes(t)) score += 6;
+
+        // fuzzy bonus (only if not exact)
+        if (!combined.includes(t) && fuzzyIncludesToken(combinedTokens, t)) score += 4;
+    }
+
+    return { ok: true, score };
+}
+
+
 export default function ProductsClient({ products }: { products: Product[] }) {
-    const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
+    const paramsKey = searchParams.toString();
     const searchTerm = (searchParams.get("q") ?? "").trim();
     const hero = !searchTerm && (pathname === "/" || pathname === "/accessories") ? catalogHeroes[pathname] : null;
     const catalogTitle = pathname === "/clothing" ? "Clothing" : pathname === "/accessories" ? "Accessories" : "Sneakers";
-    const [inventoryView, setInventoryView] = useState<(typeof inventoryViews)[number]>("Available");
+    const inventoryView = searchParams.get("view") === "sold" ? "Sold" : "Available";
+
+    const { brands, conditions, sizes, minPrice, maxPrice, sort, typeFilter } = useMemo(() => {
+        const params = new URLSearchParams(paramsKey);
+        return {
+            brands: params.getAll("brand"),
+            conditions: params.getAll("condition"),
+            sizes: params.getAll("size"),
+            minPrice: params.get("min") ?? "",
+            maxPrice: params.get("max") ?? "",
+            sort: sortOptions.find((option) => option === params.get("sort")) ?? "Newest",
+            typeFilter: typeOptions.find((option) => option.value === params.get("category"))?.value ?? "all",
+        };
+    }, [paramsKey]);
+
+    useLayoutEffect(() => {
+        const position = window.history.state?.catalogPosition;
+        if (!position || position.url !== window.location.href) return;
+        const card = document.getElementById(position.id);
+        window.scrollTo({
+            top: card ? window.scrollY + card.getBoundingClientRect().top - position.offset : position.scrollY,
+            behavior: "instant",
+        });
+    }, [pathname]);
+
+    function search(query: string) {
+        updateCatalogParams({ q: query.trim(), category: "" }, "pushState");
+        window.scrollTo({ top: 0, behavior: "instant" });
+    }
 
     // ✅ Determine which types this page should show by default
     const pageTypes = useMemo(() => {
@@ -80,33 +206,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         return products.filter((p) => pageTypes.includes(p._type));
     }, [products, pageTypes, searchTerm]);
 
-    // ✅ Type filter for search results only (All by default)
-    const typeOptions = useMemo(
-        () => [
-            { label: "All", value: "all" as const },
-            { label: "Sneakers", value: "product" as const },
-            { label: "Clothing", value: "clothing" as const },
-            { label: "Accessories", value: "accessories" as const },
-        ],
-        []
-    );
-
-    const [typeFilter, setTypeFilter] = useState<"all" | "product" | "clothing" | "accessories">("all");
-
-    // Optional: when user clears/changes search, reset to All
-    useEffect(() => {
-        if (!searchTerm) setTypeFilter("all");
-    }, [searchTerm]);
-
-
-
-    function clearSearchParam() {
-        const next = new URLSearchParams(searchParams.toString());
-        next.delete("q");
-        const qs = next.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname);
-    }
-
     const brandOptions = useMemo(
         () => uniqSorted(scopedProducts.map((p) => p.brand)),
         [scopedProducts]
@@ -121,108 +220,6 @@ export default function ProductsClient({ products }: { products: Product[] }) {
         () => uniqSorted(scopedProducts.map((p) => String(p.size ?? ""))),
         [scopedProducts]
     );
-
-
-    // ------------------ APPLIED FILTERS ------------------
-    const [brands, setBrands] = useState<(string | number)[]>([]);
-    const [conditions, setConditions] = useState<(string | number)[]>([]);
-    const [sizes, setSizes] = useState<(string | number)[]>([]);
-    const [minPrice, setMinPrice] = useState<string>("");
-    const [maxPrice, setMaxPrice] = useState<string>("");
-
-    const [sort, setSort] = useState<
-        "Newest" | "Oldest" | "PriceLow" | "PriceHigh"
-    >("Newest");
-
-
-    function normalize(s: string) {
-        return s
-            .toLowerCase()
-            .replace(/['"]/g, "")
-            .replace(/[^a-z0-9]+/g, " ")
-            .trim();
-    }
-
-    function tokenize(q: string) {
-        return normalize(q).split(" ").filter(Boolean);
-    }
-
-    // very small, safe fuzzy matcher (edit distance <= 1 for short words, <=2 for longer)
-    function editDistance(a: string, b: string) {
-        const m = a.length;
-        const n = b.length;
-        const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-        for (let i = 0; i <= m; i++) dp[i][0] = i;
-        for (let j = 0; j <= n; j++) dp[0][j] = j;
-        for (let i = 1; i <= m; i++) {
-            for (let j = 1; j <= n; j++) {
-                const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-                dp[i][j] = Math.min(
-                    dp[i - 1][j] + 1,      // delete
-                    dp[i][j - 1] + 1,      // insert
-                    dp[i - 1][j - 1] + cost // replace
-                );
-            }
-        }
-        return dp[m][n];
-    }
-
-    function fuzzyIncludesToken(hayTokens: string[], token: string) {
-        // exact match first
-        if (hayTokens.includes(token)) return true;
-
-        // avoid expensive fuzzy for tiny tokens
-        if (token.length <= 2) return false;
-
-        // threshold
-        const maxDist = token.length <= 4 ? 1 : 2;
-
-        for (const ht of hayTokens) {
-            if (Math.abs(ht.length - token.length) > maxDist) continue;
-            if (editDistance(ht, token) <= maxDist) return true;
-        }
-        return false;
-    }
-
-    function scoreProduct(p: Product, tokens: string[]) {
-        const title = normalize(p.title ?? "");
-        const brand = normalize(String(p.brand ?? ""));
-        const condition = normalize(String(p.condition ?? ""));
-        const size = normalize(String(p.size ?? ""));
-        const combined = normalize([p.title, p.brand, p.condition, p.size].filter(Boolean).join(" "));
-
-        const combinedTokens = combined.split(" ").filter(Boolean);
-
-        let score = 0;
-
-        // AND requirement: every token must match somewhere (exact or fuzzy)
-        for (const t of tokens) {
-            const ok =
-                combined.includes(t) || fuzzyIncludesToken(combinedTokens, t);
-
-            if (!ok) return { ok: false, score: 0 };
-        }
-
-        // scoring (relevance)
-        for (const t of tokens) {
-            // stronger signals
-            if (title.includes(t)) score += 50;
-            if (brand.includes(t)) score += 35;
-
-            // bonuses
-            if (title.startsWith(t)) score += 10;
-            if (brand.startsWith(t)) score += 6;
-
-            // weaker fields
-            if (condition.includes(t)) score += 8;
-            if (size.includes(t)) score += 6;
-
-            // fuzzy bonus (only if not exact)
-            if (!combined.includes(t) && fuzzyIncludesToken(combinedTokens, t)) score += 4;
-        }
-
-        return { ok: true, score };
-    }
 
 
     const filteredAndSorted = useMemo(() => {
@@ -306,12 +303,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
 
 
     function clearAll() {
-        setBrands([]);
-        setConditions([]);
-        setSizes([]);
-        setMinPrice("");
-        setMaxPrice("");
-        setTypeFilter("all");
+        updateCatalogParams({ brand: [], condition: [], size: [], min: "", max: "", category: "" });
     }
 
     // ------------------ MOBILE DRAWER (DRAFT) ------------------
@@ -355,12 +347,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     }
 
     function mobileApply() {
-        setBrands(mBrands);
-        setConditions(mConditions);
-        setSizes(mSizes);
-        setMinPrice(mMinPrice);
-        setMaxPrice(mMaxPrice);
-        setSort(mSort);
+        updateCatalogParams({ brand: mBrands, condition: mConditions, size: mSizes, min: mMinPrice, max: mMaxPrice, sort: mSort === "Newest" ? "" : mSort });
         closeMobileDrawerDiscard();
     }
 
@@ -384,10 +371,10 @@ export default function ProductsClient({ products }: { products: Product[] }) {
     }, [brands, conditions, sizes, minPrice, maxPrice]);
 
     return (
-        <div className="store-catalog bg-[#0b0b0b] text-zinc-50">
-            <div className="mx-auto w-full max-w-7xl px-4 pb-16 pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-8">
+        <div className="studio-page store-catalog">
+            <div className="mx-auto w-full max-w-[90rem] px-4 pb-16 pt-5 sm:px-6 sm:pb-24 sm:pt-8 lg:px-10">
                 {hero && (
-                    <section aria-labelledby="catalog-hero-title" className="store-enter relative isolate overflow-hidden rounded-2xl border border-white/10 bg-[#151712] sm:rounded-3xl">
+                    <section aria-labelledby="catalog-hero-title" className="store-enter relative isolate overflow-hidden rounded-xl bg-[#151712] text-white sm:rounded-2xl">
                         <div className={`absolute inset-y-0 right-0 -z-10 bg-[#151712] ${hero.panelClass}`}>
                             <Image
                                 src={hero.image}
@@ -436,76 +423,97 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                 )}
 
                 <section id="catalog" tabIndex={-1} className={`banner-jump-target scroll-mt-5 ${hero ? "mt-5 sm:mt-10" : ""}`} aria-labelledby="catalog-title">
-                    <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 sm:mb-5">
-                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 md:block">
+                    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 sm:mb-5">
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-3">
                             {hero ? (
-                                <h2 id="catalog-title" className="text-3xl font-bold tracking-tight sm:text-4xl">{catalogTitle}</h2>
+                                <h2 id="catalog-title" className="text-3xl font-semibold tracking-[-0.055em] sm:text-5xl">{catalogTitle}</h2>
                             ) : (
-                                <h1 id="catalog-title" className="break-words text-3xl font-bold tracking-tight sm:text-4xl">
+                                <h1 id="catalog-title" className="break-words text-3xl font-semibold tracking-[-0.055em] sm:text-5xl">
                                     {searchTerm ? `Results for “${searchTerm}”` : catalogTitle}
                                 </h1>
                             )}
-                            <p role="status" className="mt-1 text-sm tabular-nums text-zinc-400">
+                            <p role="status" className="text-sm tabular-nums text-[var(--studio-muted)]">
                                 {filteredAndSorted.length} {filteredAndSorted.length === 1 ? "item" : "items"}
                             </p>
                         </div>
-                        <div className="flex w-full flex-wrap items-center justify-between gap-2 md:w-auto">
-                            <div role="group" aria-label="Inventory" className="inline-flex rounded-full border border-white/15 bg-white/5 p-0.5">
-                                {inventoryViews.map((view) => (
-                                    <button
-                                        key={view}
-                                        type="button"
-                                        aria-pressed={inventoryView === view}
-                                        onClick={() => setInventoryView(view)}
-                                        className="min-h-10 rounded-full px-2.5 text-sm font-semibold text-zinc-300 transition-colors hover:text-white aria-pressed:bg-[var(--store-accent)] aria-pressed:text-black sm:px-4"
-                                    >
-                                        {view}
-                                    </button>
-                                ))}
-                            </div>
-                            <div className="flex gap-2 md:hidden">
-                                {sizeOptions.length > 0 && (
-                                    <button
-                                        type="button"
-                                        onClick={(event) => openMobileDrawer(event.currentTarget, true)}
-                                        aria-haspopup="dialog"
-                                        aria-controls="store-mobile-filters"
-                                        className="min-h-11 rounded-full border border-white/15 px-2.5 text-sm font-semibold transition-colors hover:bg-white/10 sm:px-4"
-                                    >
-                                        Size
-                                    </button>
-                                )}
+                        <div role="group" aria-label="Inventory" className="inline-flex rounded-full border border-[var(--studio-line)] p-0.5">
+                            {inventoryViews.map((view) => (
                                 <button
+                                    key={view}
                                     type="button"
-                                    onClick={(event) => openMobileDrawer(event.currentTarget)}
-                                    aria-haspopup="dialog"
-                                    aria-controls="store-mobile-filters"
-                                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-white/15 px-2.5 text-sm font-semibold transition-colors hover:bg-white/10 sm:px-4"
+                                    aria-pressed={inventoryView === view}
+                                    onClick={() => updateCatalogParams({ view: view === "Sold" ? "sold" : "" })}
+                                    className="min-h-9 rounded-full px-3 text-sm font-semibold text-zinc-300 transition-colors hover:text-white aria-pressed:bg-[var(--store-accent)] aria-pressed:text-black sm:px-4"
                                 >
-                                    <SlidersHorizontal size={16} aria-hidden="true" />
-                                    Filters{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
+                                    {view}
                                 </button>
-                            </div>
+                            ))}
                         </div>
                     </div>
 
-                    <FiltersDesktop
-                        brandOptions={brandOptions}
-                        conditionOptions={conditionOptions}
-                        sizeOptions={sizeOptions}
-                        brands={brands}
-                        setBrands={setBrands}
-                        conditions={conditions}
-                        setConditions={setConditions}
-                        sizes={sizes}
-                        setSizes={setSizes}
-                        minPrice={minPrice}
-                        maxPrice={maxPrice}
-                        setMinPrice={setMinPrice}
-                        setMaxPrice={setMaxPrice}
-                        sort={sort}
-                        setSort={setSort}
-                    />
+                    <div className="studio-toolbar sticky top-0 z-20 -mx-4 mb-4 flex items-center gap-2 border-y border-[var(--studio-line)] px-4 py-2 sm:mx-0 sm:px-0 lg:gap-6">
+                        <form
+                            role="search"
+                            aria-label="Catalog search"
+                            className="flex min-w-0 flex-1 items-center rounded-full border border-[var(--studio-line)] bg-[var(--studio-surface)] focus-within:border-[var(--store-accent)] lg:max-w-xs"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                search(String(new FormData(event.currentTarget).get("q") ?? ""));
+                            }}
+                        >
+                            <button type="submit" aria-label="Submit catalog search" className="grid size-11 shrink-0 place-items-center rounded-full">
+                                <Search size={17} aria-hidden="true" />
+                            </button>
+                            <input
+                                key={searchTerm}
+                                name="q"
+                                type="search"
+                                defaultValue={searchTerm}
+                                placeholder="Search"
+                                aria-label="Search by name, brand, or size"
+                                className="min-h-11 w-full min-w-0 rounded-r-full pr-3 text-base placeholder:text-[var(--studio-muted)] focus-visible:outline-none"
+                            />
+                        </form>
+                        <div className="flex shrink-0 gap-2 lg:hidden">
+                            {sizeOptions.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={(event) => openMobileDrawer(event.currentTarget, true)}
+                                    aria-haspopup="dialog"
+                                    aria-controls="store-mobile-filters"
+                                    className="studio-filter-button min-h-11 px-3 text-sm font-semibold sm:px-4"
+                                >
+                                    Size{sizes.length ? ` (${sizes.length})` : ""}
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                onClick={(event) => openMobileDrawer(event.currentTarget)}
+                                aria-haspopup="dialog"
+                                aria-controls="store-mobile-filters"
+                                className="studio-filter-button inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold sm:px-4"
+                            >
+                                <SlidersHorizontal size={16} aria-hidden="true" />
+                                Filters{mobileAppliedCount ? ` (${mobileAppliedCount})` : ""}
+                            </button>
+                        </div>
+                        <FiltersDesktop
+                            brandOptions={brandOptions}
+                            conditionOptions={conditionOptions}
+                            sizeOptions={sizeOptions}
+                            brands={brands}
+                            setBrands={(brand) => updateCatalogParams({ brand })}
+                            conditions={conditions}
+                            setConditions={(condition) => updateCatalogParams({ condition })}
+                            sizes={sizes}
+                            setSizes={(size) => updateCatalogParams({ size })}
+                            minPrice={minPrice}
+                            maxPrice={maxPrice}
+                            setPriceRange={(min, max) => updateCatalogParams({ min, max })}
+                            sort={sort}
+                            setSort={(sort) => updateCatalogParams({ sort: sort === "Newest" ? "" : sort })}
+                        />
+                    </div>
 
                     {/* Applied filters chips */}
                     {hasAnyFilters && (
@@ -514,7 +522,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                 <Chip
                                     key={`brand-${String(b)}`}
                                     text={String(b)}
-                                    onRemove={() => setBrands(brands.filter((x) => x !== b))}
+                                    onRemove={() => updateCatalogParams({ brand: brands.filter((x) => x !== b) })}
                                 />
                             ))}
 
@@ -523,7 +531,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                     key={`cond-${String(c)}`}
                                     text={String(c)}
                                     onRemove={() =>
-                                        setConditions(conditions.filter((x) => x !== c))
+                                        updateCatalogParams({ condition: conditions.filter((x) => x !== c) })
                                     }
                                 />
                             ))}
@@ -532,24 +540,21 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                 <Chip
                                     key={`size-${String(s)}`}
                                     text={`Size ${s}`}
-                                    onRemove={() => setSizes(sizes.filter((x) => x !== s))}
+                                    onRemove={() => updateCatalogParams({ size: sizes.filter((x) => x !== s) })}
                                 />
                             ))}
 
                             {(minPrice.trim() || maxPrice.trim()) && (
                                 <Chip
                                     text={`$${minPrice.trim() || "0"} – $${maxPrice.trim() || "∞"}`}
-                                    onRemove={() => {
-                                        setMinPrice("");
-                                        setMaxPrice("");
-                                    }}
+                                    onRemove={() => updateCatalogParams({ min: "", max: "" })}
                                 />
                             )}
 
                             <button
                                 type="button"
                                 onClick={clearAll}
-                                className="min-h-9 px-2 text-sm font-medium text-zinc-300 underline underline-offset-4 hover:text-white"
+                                className="min-h-9 px-2 text-sm font-medium text-[var(--studio-muted)] underline underline-offset-4 hover:text-[var(--studio-ink)]"
                             >
                                 Clear all
                             </button>
@@ -557,7 +562,7 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                     )}
 
                     {searchTerm && (
-                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[0.035] p-3">
+                        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--studio-line)] pb-3">
                             <div className="flex flex-wrap gap-2">
                                 {typeOptions.map((opt) => {
                                     const active = typeFilter === opt.value;
@@ -566,12 +571,12 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                             key={opt.value}
                                             type="button"
                                             aria-pressed={active}
-                                            onClick={() => setTypeFilter(opt.value)}
+                                            onClick={() => updateCatalogParams({ category: opt.value === "all" ? "" : opt.value })}
                                             className={[
                                                 "min-h-9 rounded-full border px-3 text-sm font-medium transition-colors",
                                                 active
                                                     ? "border-transparent bg-[var(--store-accent)] text-black"
-                                                    : "border-white/15 text-zinc-200 hover:bg-white/10",
+                                                    : "studio-filter-button",
                                             ].join(" ")}
                                         >
                                             {opt.label}
@@ -579,17 +584,17 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                     );
                                 })}
                             </div>
-                            <button type="button" onClick={clearSearchParam} className="min-h-9 px-2 text-sm font-medium text-zinc-300 underline underline-offset-4 hover:text-white">
+                            <button type="button" onClick={() => search("")} className="min-h-9 px-2 text-sm font-medium text-[var(--studio-muted)] underline underline-offset-4 hover:text-[var(--studio-ink)]">
                                 Clear search
                             </button>
                         </div>
                     )}
 
                     {filteredAndSorted.length === 0 ? (
-                        <div className="rounded-2xl border border-white/10 bg-white/[0.035] px-5 py-10 text-center">
+                        <div className="border-y border-[var(--studio-line)] px-5 py-14 text-center">
                             <h2 className="text-lg font-semibold">{searchTerm || hasAnyFilters ? "No items found" : `No ${inventoryView.toLowerCase()} items`}</h2>
                             {(searchTerm || hasAnyFilters) && (
-                                <p className="mt-2 text-sm text-zinc-400">
+                                <p className="mt-2 text-sm text-[var(--studio-muted)]">
                                     {searchTerm ? "Try another search or adjust your filters." : "Adjust your filters to see more items."}
                                 </p>
                             )}
@@ -601,7 +606,8 @@ export default function ProductsClient({ products }: { products: Product[] }) {
                                 const imgUrl = firstImage
                                     ? urlFor(firstImage)
                                         .width(800)
-                                        .fit("max")
+                                        .height(800)
+                                        .fit("crop")
                                         .quality(75)
                                         .auto("format")
                                         .url()

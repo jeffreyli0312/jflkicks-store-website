@@ -57,7 +57,7 @@ export default function ProductCarousel({ images, title }: Props) {
 
   return (
     <div className="w-full">
-      <div aria-busy={requested !== index} className="relative w-full aspect-square overflow-hidden rounded-lg bg-zinc-100 dark:bg-zinc-900">
+      <div aria-busy={requested !== index} className="relative aspect-square w-full overflow-hidden rounded-md bg-[var(--studio-image)]">
         {urls.map((url, photo) => {
           const visible = photo === index;
           // Keep decoded slides mounted and load neighboring photos after the first one.
@@ -66,7 +66,7 @@ export default function ProductCarousel({ images, title }: Props) {
 
           if (settled[photo] === "failed") {
             return visible && (
-              <div key={photo} className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-zinc-600 dark:text-zinc-300">
+              <div key={photo} className="absolute inset-0 grid place-items-center p-6 text-center text-sm text-[var(--studio-muted)]">
                 This photo could not be loaded.
               </div>
             );
@@ -118,7 +118,7 @@ export default function ProductCarousel({ images, title }: Props) {
 
       {total > 1 && (
         <div className="mt-3 flex items-center justify-between">
-          <div aria-live="polite" className="text-sm text-zinc-600 dark:text-zinc-300">
+          <div aria-live="polite" className="text-sm text-[var(--studio-muted)]">
             {index + 1} / {total}
           </div>
 
@@ -129,8 +129,8 @@ export default function ProductCarousel({ images, title }: Props) {
                 onClick={() => navigate(() => i)}
                 className={`h-2.5 w-2.5 rounded-full ${
                   i === index
-                    ? "bg-zinc-900 dark:bg-zinc-50"
-                    : "bg-zinc-300 dark:bg-zinc-700"
+                    ? "bg-[var(--studio-ink)]"
+                    : "bg-zinc-700"
                 }`}
                 aria-label={`Go to image ${i + 1}`}
                 aria-current={i === index ? "true" : undefined}
